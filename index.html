@@ -1,0 +1,2552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>PageNook — Your Cozy Book Tracker</title>
+<meta name="description" content="Track your reading journey. Watch your cozy windowsill transform from sunrise to night as your pages grow."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Lato:wght@300;400;700&display=swap" rel="stylesheet"/>
+<style>
+/* ============================================================
+   CSS CUSTOM PROPERTIES — 5-Stage Time-of-Day System
+   ============================================================ */
+:root {
+  /* Sunrise (0-100 pages) */
+  --sky-a:#fde3c8; --sky-b:#f5a05a; --sky-c:#f9d5b5;
+  --sun-cx:72%; --sun-cy:72%;
+  --sun-color:#ffcc88; --sun-glow:rgba(255,180,80,.55); --sun-r:48px;
+  --cloud-fill:#fff3e8; --cloud-op:0.9;
+  --leaf-light:#8bc34a; --leaf-dark:#558b2f;
+  --water-color:#b3d9f2;
+  --wood-color:#8d6e63;
+  --window-tint:rgba(255,210,140,.18);
+  --star-op:0; --moon-op:0; --lamp-op:0;
+  --ambient:hsl(35,100%,96%);
+  --panel-bg:rgba(255,252,245,.86);
+  --panel-border:rgba(180,140,100,.28);
+  --text-primary:#3d2b1f; --text-secondary:#7a5c44;
+  --accent:#c0622f; --accent-h:#a0471f;
+  --shelf-wood:#8B5E3C; --shelf-edge:#5c3d1e;
+  --tag-bg:rgba(192,98,47,.12); --tag-border:rgba(192,98,47,.35);
+  --ring-color:#c0622f;
+  --glow-overlay:rgba(255,180,80,0);
+}
+body.theme-morning {
+  --sky-a:#aee3f7; --sky-b:#f9e4a0; --sky-c:#d4f0ff;
+  --sun-cx:55%; --sun-cy:60%;
+  --sun-color:#ffe082; --sun-glow:rgba(255,220,80,.5); --sun-r:44px;
+  --cloud-fill:#fff; --cloud-op:0.85;
+  --leaf-light:#66bb6a; --leaf-dark:#388e3c;
+  --water-color:#90d4f5; --wood-color:#795548;
+  --window-tint:rgba(200,240,255,.14);
+  --star-op:0; --moon-op:0; --lamp-op:0;
+  --ambient:hsl(195,80%,96%);
+  --ring-color:#f9a825;
+  --glow-overlay:rgba(255,220,80,0);
+}
+body.theme-afternoon {
+  --sky-a:#1e90ff; --sky-b:#56b4e9; --sky-c:#a8d8f0;
+  --sun-cx:82%; --sun-cy:28%;
+  --sun-color:#fff176; --sun-glow:rgba(255,240,100,.6); --sun-r:50px;
+  --cloud-fill:#fff; --cloud-op:0.75;
+  --leaf-light:#4caf50; --leaf-dark:#2e7d32;
+  --water-color:#64b5f6; --wood-color:#6d4c41;
+  --window-tint:rgba(160,220,255,.12);
+  --star-op:0; --moon-op:0; --lamp-op:0;
+  --ambient:hsl(200,60%,97%);
+  --ring-color:#1976d2;
+  --glow-overlay:rgba(255,240,100,0);
+}
+body.theme-sunset {
+  --sky-a:#1a0a35; --sky-b:#8b2a6b; --sky-c:#e85a20;
+  --sun-cx:20%; --sun-cy:75%;
+  --sun-color:#ff7043; --sun-glow:rgba(255,80,30,.6); --sun-r:52px;
+  --cloud-fill:#ffb07a; --cloud-op:0.8;
+  --leaf-light:#4a6741; --leaf-dark:#2e4a2c;
+  --water-color:#4e6fa3; --wood-color:#6d4c41;
+  --window-tint:rgba(255,100,40,.14);
+  --star-op:0.2; --moon-op:0; --lamp-op:0.3;
+  --ambient:hsl(20,80%,96%);
+  --panel-bg:rgba(255,240,228,.88);
+  --ring-color:#e65100;
+  --glow-overlay:rgba(255,100,40,.08);
+}
+body.theme-night {
+  --sky-a:#060914; --sky-b:#0d1b3e; --sky-c:#1a2a5a;
+  --sun-cx:20%; --sun-cy:110%;
+  --sun-color:#ffd; --sun-glow:rgba(200,220,255,.4); --sun-r:36px;
+  --cloud-fill:#1a2a5a; --cloud-op:0.4;
+  --leaf-light:#1b3a2a; --leaf-dark:#0f2218;
+  --water-color:#1a3060; --wood-color:#3e2723;
+  --window-tint:rgba(20,30,80,.25);
+  --star-op:1; --moon-op:1; --lamp-op:1;
+  --ambient:hsl(230,30%,12%);
+  --panel-bg:rgba(18,22,40,.88);
+  --panel-border:rgba(100,140,255,.2);
+  --text-primary:#e8d5c0; --text-secondary:#a09080;
+  --accent:#f0b060; --accent-h:#d09040;
+  --shelf-wood:#3e2723; --shelf-edge:#1a0f00;
+  --tag-bg:rgba(240,176,96,.12); --tag-border:rgba(240,176,96,.3);
+  --ring-color:#f0b060;
+  --glow-overlay:rgba(240,180,80,.06);
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;scroll-behavior:smooth}
+body{
+  font-family:'Lato',sans-serif;
+  color:var(--text-primary);
+  min-height:100vh;
+  overflow-x:hidden;
+  background:var(--ambient);
+  transition:background 1.8s ease,color .8s ease;
+  position:relative;
+}
+
+/* ============================================================
+   SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--panel-border);border-radius:3px}
+
+/* ============================================================
+   BACKGROUND SCENE
+   ============================================================ */
+#bg-scene{
+  position:fixed;inset:0;z-index:0;
+  pointer-events:none;overflow:hidden;
+}
+#bg-scene svg{width:100%;height:100%}
+
+/* Sky gradient stops */
+#sg-a{stop-color:var(--sky-a);transition:stop-color 2s ease}
+#sg-b{stop-color:var(--sky-b);transition:stop-color 2s ease}
+#sg-c{stop-color:var(--sky-c);transition:stop-color 2s ease}
+
+/* Sun */
+#sun-ball{
+  fill:var(--sun-color);
+  r:var(--sun-r);
+  transition:fill 2s ease,r 2s ease;
+  filter:drop-shadow(0 0 24px var(--sun-glow));
+}
+#sun-glow-ring{
+  fill:none;
+  stroke:var(--sun-glow);
+  stroke-width:12;
+  r:calc(var(--sun-r) + 18px);
+  opacity:.5;
+  animation:sunPulse 3s ease-in-out infinite;
+}
+@keyframes sunPulse{
+  0%,100%{stroke-width:12;opacity:.4}
+  50%{stroke-width:20;opacity:.15}
+}
+
+/* Moon */
+#moon-group{opacity:var(--moon-op);transition:opacity 2s ease}
+#moon-glow{animation:moonGlow 4s ease-in-out infinite}
+@keyframes moonGlow{
+  0%,100%{opacity:.3}50%{opacity:.6}
+}
+
+/* Stars */
+.star{
+  fill:#fff;
+  opacity:0;
+  transition:opacity 2s ease;
+}
+body.theme-night .star{
+  opacity:var(--star-op);
+  animation:twinkle var(--tw-dur,3s) var(--tw-del,0s) ease-in-out infinite;
+}
+@keyframes twinkle{
+  0%,100%{opacity:.2;r:1px}
+  50%{opacity:1;r:2px}
+}
+
+/* Clouds – moving */
+.cloud-group{fill:var(--cloud-fill);transition:fill 2s ease,opacity 2s ease;opacity:var(--cloud-op)}
+#clouds-layer-1{animation:cloudDrift1 80s linear infinite}
+#clouds-layer-2{animation:cloudDrift2 120s linear infinite}
+#clouds-layer-3{animation:cloudDrift3 100s linear -30s infinite}
+@keyframes cloudDrift1{from{transform:translateX(0)}to{transform:translateX(-1440px)}}
+@keyframes cloudDrift2{from{transform:translateX(200px)}to{transform:translateX(-1240px)}}
+@keyframes cloudDrift3{from{transform:translateX(-400px)}to{transform:translateX(1040px)}}
+
+/* Leaves */
+.leaf-l{fill:var(--leaf-light);transition:fill 2s ease}
+.leaf-d{fill:var(--leaf-dark);transition:fill 2s ease}
+.water-el{fill:var(--water-color);transition:fill 2s ease}
+.wood-el{fill:var(--wood-color);transition:fill 2s ease}
+#win-tint{fill:var(--window-tint);transition:fill 2s ease}
+
+/* Lamp glow overlay */
+#lamp-glow{
+  opacity:var(--lamp-op);
+  transition:opacity 2s ease;
+}
+
+/* Dust particles */
+.dust{
+  position:absolute;border-radius:50%;
+  background:rgba(255,200,120,.6);
+  animation:floatDust linear infinite;
+  pointer-events:none;
+}
+@keyframes floatDust{
+  0%{transform:translateY(0) translateX(0) scale(1);opacity:0}
+  20%{opacity:.7}
+  80%{opacity:.4}
+  100%{transform:translateY(-140px) translateX(60px) scale(.2);opacity:0}
+}
+
+/* ============================================================
+   GLOW OVERLAY
+   ============================================================ */
+#glow-overlay{
+  position:fixed;inset:0;z-index:1;
+  background:var(--glow-overlay);
+  pointer-events:none;
+  transition:background 2s ease;
+}
+
+/* ============================================================
+   MAIN APP LAYOUT
+   ============================================================ */
+#app{
+  position:relative;z-index:2;
+  min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;
+  padding:20px 16px 80px;
+}
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+header{text-align:center;padding:28px 0 8px;width:100%;max-width:1100px}
+.logo{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(2.2rem,5vw,3.4rem);
+  font-weight:700;color:var(--text-primary);
+  letter-spacing:-1px;
+  text-shadow:0 2px 16px rgba(0,0,0,.08);
+}
+.logo span{color:var(--accent);transition:color 1.5s}
+.tagline{
+  font-size:.92rem;color:var(--text-secondary);
+  margin-top:4px;letter-spacing:.5px;
+  transition:color 1.5s;
+}
+#theme-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  margin-top:10px;padding:5px 18px;
+  border-radius:20px;font-size:.82rem;font-weight:700;letter-spacing:.5px;
+  background:var(--tag-bg);border:1px solid var(--tag-border);
+  color:var(--accent);transition:all 1.5s;
+}
+
+/* ============================================================
+   JOURNEY HERO
+   ============================================================ */
+#journey-hero{
+  width:100%;max-width:800px;
+  margin:18px auto 0;
+  background:var(--panel-bg);
+  border:1px solid var(--panel-border);
+  border-radius:24px;
+  padding:24px 28px;
+  backdrop-filter:blur(16px) saturate(180%);
+  box-shadow:0 8px 40px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.4);
+  text-align:center;
+  transition:background 1.5s,border-color 1.5s,box-shadow .3s;
+}
+#journey-hero:hover{box-shadow:0 16px 60px rgba(0,0,0,.16),0 4px 12px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.4)}
+.journey-pages{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(1.1rem,2.5vw,1.4rem);
+  color:var(--text-primary);font-weight:600;
+  transition:color 1.5s;
+}
+.journey-pages span{color:var(--accent);font-size:1.8em;transition:color 1.5s}
+.journey-equiv{
+  font-size:.85rem;color:var(--text-secondary);
+  margin-top:4px;font-style:italic;
+  transition:color 1.5s;
+}
+/* Quest bar */
+.quest-wrap{margin-top:16px}
+.quest-label{
+  display:flex;justify-content:space-between;
+  font-size:.8rem;font-weight:700;color:var(--text-secondary);
+  margin-bottom:6px;text-transform:uppercase;letter-spacing:.6px;
+}
+.quest-track{
+  height:12px;background:rgba(0,0,0,.08);
+  border-radius:6px;overflow:hidden;
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.1);
+}
+.quest-fill{
+  height:100%;border-radius:6px;
+  background:linear-gradient(90deg,var(--accent),var(--sun-color));
+  transition:width 1s cubic-bezier(.4,0,.2,1),background 2s;
+  position:relative;overflow:hidden;
+}
+.quest-fill::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.35) 50%,transparent 100%);
+  animation:shimmer 2.5s linear infinite;
+}
+@keyframes shimmer{
+  from{transform:translateX(-100%)}
+  to{transform:translateX(100%)}
+}
+
+/* ============================================================
+   STATS ROW — Circular Rings
+   ============================================================ */
+#stats-row{
+  display:flex;gap:14px;flex-wrap:wrap;
+  justify-content:center;
+  margin:18px 0 0;width:100%;max-width:900px;
+}
+.stat-ring-card{
+  background:var(--panel-bg);
+  border:1px solid var(--panel-border);
+  border-radius:20px;
+  padding:18px 20px;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  backdrop-filter:blur(14px) saturate(180%);
+  box-shadow:0 4px 20px rgba(0,0,0,.09),0 1px 4px rgba(0,0,0,.05),inset 0 1px 0 rgba(255,255,255,.4);
+  transition:transform .25s,box-shadow .25s,background 1.5s,border-color 1.5s;
+  min-width:110px;
+  cursor:default;
+}
+.stat-ring-card:hover{
+  transform:translateY(-4px);
+  box-shadow:0 12px 40px rgba(0,0,0,.15),0 4px 12px rgba(0,0,0,.08),inset 0 1px 0 rgba(255,255,255,.4);
+}
+.ring-wrap{position:relative;width:70px;height:70px}
+.ring-wrap svg{transform:rotate(-90deg)}
+.ring-bg{stroke:rgba(0,0,0,.07);stroke-width:6;fill:none}
+.ring-prog{
+  stroke:var(--ring-color);stroke-width:6;fill:none;
+  stroke-linecap:round;
+  stroke-dasharray:188;
+  stroke-dashoffset:188;
+  transition:stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1),stroke 2s;
+}
+.ring-val{
+  position:absolute;inset:0;display:flex;
+  align-items:center;justify-content:center;
+  font-family:'Playfair Display',serif;
+  font-size:1.05rem;font-weight:700;color:var(--accent);
+  transition:color 1.5s;
+}
+.ring-label{
+  font-size:.72rem;color:var(--text-secondary);
+  text-transform:uppercase;letter-spacing:.8px;font-weight:700;
+  text-align:center;
+  transition:color 1.5s;
+}
+
+/* ============================================================
+   GENRE CHART
+   ============================================================ */
+#genre-chart{
+  width:100%;max-width:700px;margin:14px auto 0;
+  background:var(--panel-bg);
+  border:1px solid var(--panel-border);
+  border-radius:20px;padding:18px 22px;
+  backdrop-filter:blur(14px) saturate(180%);
+  box-shadow:0 4px 20px rgba(0,0,0,.09),inset 0 1px 0 rgba(255,255,255,.4);
+  transition:background 1.5s,border-color 1.5s;
+  display:none;
+}
+#genre-chart h3{
+  font-family:'Playfair Display',serif;
+  font-size:.95rem;color:var(--text-primary);margin-bottom:12px;
+  transition:color 1.5s;
+}
+.genre-bar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.genre-bar-label{
+  width:140px;font-size:.76rem;font-weight:700;
+  color:var(--text-secondary);text-align:right;flex-shrink:0;
+  transition:color 1.5s;
+}
+.genre-bar-track{flex:1;height:10px;background:rgba(0,0,0,.07);border-radius:5px;overflow:hidden}
+.genre-bar-fill{
+  height:100%;border-radius:5px;
+  transition:width 1s cubic-bezier(.4,0,.2,1);
+}
+.genre-bar-count{
+  font-size:.72rem;font-weight:700;
+  color:var(--text-secondary);width:20px;text-align:right;
+}
+
+/* ============================================================
+   CONTROL PANEL
+   ============================================================ */
+#control-panel{
+  position:sticky;top:14px;z-index:100;
+  display:flex;gap:10px;flex-wrap:wrap;
+  justify-content:center;margin:20px 0 10px;
+}
+.ctrl-btn{
+  background:var(--panel-bg);
+  border:1px solid var(--panel-border);
+  color:var(--text-primary);
+  border-radius:14px;padding:10px 20px;
+  font-family:'Lato',sans-serif;
+  font-size:.86rem;font-weight:700;
+  cursor:pointer;
+  display:flex;align-items:center;gap:7px;
+  backdrop-filter:blur(16px) saturate(180%);
+  box-shadow:0 4px 20px rgba(0,0,0,.1),0 1px 4px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.4);
+  transition:all .22s ease;letter-spacing:.3px;
+}
+.ctrl-btn:hover{
+  background:var(--accent);color:#fff;
+  border-color:var(--accent);
+  transform:translateY(-2px);
+  box-shadow:0 8px 28px rgba(0,0,0,.2);
+}
+.ctrl-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.badge-pill{
+  background:var(--accent);color:#fff;
+  border-radius:50%;width:20px;height:20px;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:.7rem;font-weight:800;
+  display:none;
+}
+
+/* ============================================================
+   FEATURED BOOK (Book of the Month)
+   ============================================================ */
+#featured-section{
+  width:100%;max-width:900px;margin:14px auto 0;display:none;
+}
+#featured-section h2{
+  font-family:'Playfair Display',serif;
+  font-size:1.1rem;color:var(--text-primary);
+  margin-bottom:10px;display:flex;align-items:center;gap:7px;
+  transition:color 1.5s;
+}
+#featured-card{
+  background:var(--panel-bg);
+  border:1px solid var(--panel-border);
+  border-radius:24px;overflow:hidden;
+  backdrop-filter:blur(16px) saturate(180%);
+  box-shadow:0 10px 40px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.4);
+  display:flex;flex-direction:row;align-items:stretch;
+  transition:background 1.5s,border-color 1.5s;
+  cursor:pointer;
+}
+#featured-card:hover{box-shadow:0 16px 60px rgba(0,0,0,.2)}
+#featured-banner{
+  width:180px;flex-shrink:0;position:relative;overflow:hidden;
+}
+#featured-banner img.blur-bg{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;filter:blur(8px) brightness(.6);transform:scale(1.1);
+}
+#featured-banner img.thumb{
+  position:absolute;
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  width:90px;height:130px;
+  object-fit:cover;border-radius:8px;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);
+  border:3px solid rgba(255,255,255,.3);
+  transition:transform .3s ease;
+}
+#featured-card:hover #featured-banner img.thumb{transform:translate(-50%,-50%) scale(1.05)}
+#featured-banner .no-cover{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:4rem;
+}
+#featured-info{flex:1;padding:22px 24px;display:flex;flex-direction:column;justify-content:center}
+.featured-label{
+  font-size:.7rem;font-weight:700;text-transform:uppercase;
+  letter-spacing:1.2px;color:var(--accent);margin-bottom:6px;
+  transition:color 1.5s;
+}
+#featured-title{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(1.1rem,2.5vw,1.5rem);
+  font-weight:700;color:var(--text-primary);line-height:1.25;
+  transition:color 1.5s;
+}
+#featured-author{font-size:.88rem;color:var(--text-secondary);margin-top:4px;transition:color 1.5s}
+.featured-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.featured-tag{
+  font-size:.72rem;padding:3px 12px;border-radius:20px;font-weight:700;
+  background:var(--tag-bg);border:1px solid var(--tag-border);
+  color:var(--accent);transition:all 1.5s;
+}
+#featured-pages{font-size:.78rem;color:var(--text-secondary);margin-top:8px;transition:color 1.5s}
+
+/* ============================================================
+   TROPE FILTER
+   ============================================================ */
+#trope-filter{
+  display:none;flex-wrap:wrap;gap:8px;
+  justify-content:center;
+  margin:14px auto 0;width:100%;max-width:1100px;
+}
+.trope-pill{
+  padding:5px 16px;border-radius:20px;
+  font-size:.76rem;font-weight:700;
+  border:1.5px solid var(--panel-border);
+  background:var(--panel-bg);color:var(--text-secondary);
+  cursor:pointer;
+  backdrop-filter:blur(8px);
+  transition:all .2s ease;
+}
+.trope-pill:hover,.trope-pill.active{
+  background:var(--accent);color:#fff;
+  border-color:var(--accent);
+  box-shadow:0 4px 14px rgba(0,0,0,.2);
+}
+
+/* ============================================================
+   BOOKSHELF
+   ============================================================ */
+#shelf-section{width:100%;max-width:1100px;margin:14px auto 0}
+#shelf-section h2{
+  font-family:'Playfair Display',serif;
+  font-size:1.2rem;color:var(--text-primary);
+  margin-bottom:10px;display:flex;align-items:center;gap:8px;
+  transition:color 1.5s;
+}
+#bookshelf-container{
+  background:var(--panel-bg);
+  border:1px solid var(--panel-border);
+  border-radius:22px;padding:20px 20px 0;
+  backdrop-filter:blur(16px) saturate(180%);
+  box-shadow:0 10px 40px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.45);
+  min-height:160px;overflow:hidden;
+  transition:background 1.5s,border-color 1.5s;
+}
+.shelf-row{
+  display:flex;align-items:flex-end;gap:4px;
+  padding:12px 8px 0;min-height:140px;
+  flex-wrap:wrap;
+}
+.shelf-plank{
+  height:18px;margin:0;
+  background:linear-gradient(180deg,var(--shelf-wood),var(--shelf-edge));
+  border-radius:0 0 6px 6px;
+  box-shadow:0 4px 14px rgba(0,0,0,.22);
+  position:relative;transition:background 2s;
+}
+.shelf-plank::before{
+  content:'';position:absolute;top:0;left:0;right:0;
+  height:3px;background:rgba(255,255,255,.2);
+  border-radius:3px 3px 0 0;
+}
+/* Slot placeholders */
+.shelf-slot-empty{
+  width:28px;height:100px;
+  border:2px dashed rgba(var(--accent),.2,1);
+  border-radius:3px 8px 8px 3px;
+  opacity:.18;flex-shrink:0;
+}
+/* Empty state */
+.shelf-empty{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;padding:40px 20px 30px;
+  color:var(--text-secondary);text-align:center;
+}
+.shelf-empty .ei{font-size:3.5rem;opacity:.4;margin-bottom:10px}
+.shelf-empty p{font-size:.9rem;opacity:.7;max-width:280px;line-height:1.6}
+
+/* Shelf wiggle */
+@keyframes shelfWiggle{
+  0%{transform:rotate(0)}
+  15%{transform:rotate(-.7deg)}
+  30%{transform:rotate(.7deg)}
+  45%{transform:rotate(-.4deg)}
+  60%{transform:rotate(.4deg)}
+  75%{transform:rotate(-.2deg)}
+  100%{transform:rotate(0)}
+}
+.shelf-wiggle{animation:shelfWiggle .6s ease}
+
+/* ============================================================
+   BOOK SPINE
+   ============================================================ */
+.book-spine{
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:space-between;
+  cursor:pointer;
+  border-radius:3px 9px 9px 3px;
+  padding:8px 4px 6px;flex-shrink:0;
+  position:relative;transform-origin:bottom center;
+  transition:transform .28s cubic-bezier(.34,1.56,.64,1),box-shadow .28s ease;
+  box-shadow:-2px 0 5px rgba(0,0,0,.18),2px 0 10px rgba(0,0,0,.12);
+}
+.book-spine:hover{
+  transform:translateY(-16px) scale(1.06);
+  box-shadow:-3px 0 10px rgba(0,0,0,.25),4px 4px 20px rgba(0,0,0,.22);
+  z-index:10;
+}
+/* Spine shimmer on hover */
+.book-spine::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent 30%,rgba(255,255,255,.25) 50%,transparent 70%);
+  opacity:0;border-radius:inherit;
+  transition:opacity .3s;
+  transform:translateX(-100%);
+}
+.book-spine:hover::before{opacity:1;animation:spineShimmer .5s ease forwards}
+@keyframes spineShimmer{
+  from{transform:translateX(-120%)}
+  to{transform:translateX(120%)}
+}
+.book-spine::after{
+  content:'';position:absolute;top:0;left:0;right:0;
+  height:6px;background:rgba(255,255,255,.22);
+  border-radius:0 7px 0 0;
+}
+.spine-title{
+  writing-mode:vertical-rl;text-orientation:mixed;
+  transform:rotate(180deg);
+  font-family:'Playfair Display',serif;
+  font-size:.7rem;font-weight:600;
+  color:rgba(255,255,255,.92);
+  text-shadow:0 1px 3px rgba(0,0,0,.35);
+  overflow:hidden;max-height:90px;
+  white-space:nowrap;text-overflow:ellipsis;line-height:1.1;
+}
+/* Spine pop animation on add */
+@keyframes spinePopIn{
+  0%{transform:translateY(40px) scaleY(.6);opacity:0}
+  60%{transform:translateY(-6px) scaleY(1.05)}
+  100%{transform:translateY(0) scaleY(1);opacity:1}
+}
+.spine-new{animation:spinePopIn .5s cubic-bezier(.34,1.56,.64,1) forwards}
+
+/* Tooltip */
+.spine-tip{
+  position:absolute;bottom:calc(100% + 12px);left:50%;
+  transform:translateX(-50%) translateY(6px);
+  background:rgba(20,10,5,.92);color:#fff;
+  font-size:.73rem;padding:8px 12px;border-radius:10px;
+  pointer-events:none;opacity:0;
+  transition:opacity .2s,transform .2s;
+  z-index:50;width:180px;text-align:center;
+  line-height:1.45;
+  box-shadow:0 6px 20px rgba(0,0,0,.4);
+}
+.spine-tip::after{
+  content:'';position:absolute;top:100%;left:50%;
+  transform:translateX(-50%);
+  border:6px solid transparent;
+  border-top-color:rgba(20,10,5,.92);
+}
+.book-spine:hover .spine-tip{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Shelf info bar */
+#shelf-info-bar{
+  text-align:center;padding:10px;
+  font-size:.75rem;color:var(--text-secondary);
+  border-top:1px solid var(--panel-border);
+  margin-top:2px;
+  transition:color 1.5s,border-color 1.5s;
+}
+
+/* ============================================================
+   ACHIEVEMENTS BAR
+   ============================================================ */
+#achievements-bar{
+  display:flex;gap:8px;flex-wrap:wrap;
+  justify-content:center;
+  margin:12px auto 0;width:100%;max-width:1100px;
+  display:none;
+}
+.ach-chip{
+  display:flex;align-items:center;gap:5px;
+  padding:4px 12px;border-radius:20px;
+  font-size:.74rem;font-weight:700;
+  background:var(--tag-bg);border:1px solid var(--tag-border);
+  color:var(--accent);
+  backdrop-filter:blur(8px);
+  transition:all .2s,background 1.5s,border-color 1.5s,color 1.5s;
+  cursor:default;
+}
+.ach-chip:hover{transform:scale(1.07)}
+.ach-chip .ach-icon{font-size:.9rem}
+
+/* ============================================================
+   ACHIEVEMENT POPUP
+   ============================================================ */
+#ach-popup{
+  position:fixed;top:24px;left:50%;
+  transform:translateX(-50%) translateY(-120px);
+  z-index:9999;
+  background:linear-gradient(135deg,#1a0a35,#3a1a50);
+  color:#fff;
+  border-radius:20px;padding:16px 28px;
+  box-shadow:0 16px 60px rgba(0,0,0,.4);
+  display:flex;align-items:center;gap:14px;
+  min-width:320px;
+  transition:transform .5s cubic-bezier(.34,1.56,.64,1);
+  border:1px solid rgba(255,200,100,.3);
+}
+#ach-popup.show{transform:translateX(-50%) translateY(0)}
+#ach-popup .ap-icon{font-size:2rem}
+#ach-popup .ap-text{}
+#ach-popup .ap-label{
+  font-size:.7rem;text-transform:uppercase;
+  letter-spacing:1px;color:rgba(255,220,100,.8);font-weight:700;
+}
+#ach-popup .ap-name{
+  font-family:'Playfair Display',serif;
+  font-size:1.15rem;font-weight:700;color:#fff;
+}
+#ach-popup .ap-desc{font-size:.78rem;color:rgba(255,255,255,.7);margin-top:2px}
+
+/* Confetti canvas */
+#confetti-canvas{
+  position:fixed;inset:0;z-index:9998;
+  pointer-events:none;
+}
+
+/* ============================================================
+   WISHLIST PANEL
+   ============================================================ */
+#wishlist-panel{
+  position:fixed;top:0;right:-420px;
+  width:380px;height:100vh;
+  background:var(--panel-bg);
+  border-left:1px solid var(--panel-border);
+  backdrop-filter:blur(20px) saturate(180%);
+  box-shadow:-14px 0 50px rgba(0,0,0,.18);
+  z-index:200;display:flex;flex-direction:column;
+  transition:right .4s cubic-bezier(.4,0,.2,1),background 1.5s,border-color 1.5s;
+}
+#wishlist-panel.open{right:0}
+.panel-header{
+  padding:24px 20px 16px;
+  border-bottom:1px solid var(--panel-border);
+  display:flex;align-items:center;justify-content:space-between;
+  transition:border-color 1.5s;
+}
+.panel-header h3{
+  font-family:'Playfair Display',serif;
+  font-size:1.2rem;color:var(--text-primary);transition:color 1.5s;
+}
+.icon-btn{
+  background:none;border:none;font-size:1.3rem;
+  cursor:pointer;color:var(--text-secondary);
+  line-height:1;padding:4px 8px;border-radius:8px;
+  transition:background .2s,color 1.5s;
+}
+.icon-btn:hover{background:rgba(0,0,0,.07)}
+#wishlist-list{
+  flex:1;overflow-y:auto;padding:14px 16px;
+  display:flex;flex-direction:column;gap:12px;
+}
+.wl-card{
+  background:rgba(255,255,255,.45);
+  border:1px solid var(--panel-border);
+  border-radius:16px;padding:12px;
+  display:flex;gap:12px;align-items:flex-start;
+  transition:transform .2s,box-shadow .2s,background 1.5s,border-color 1.5s;
+  position:relative;
+}
+.wl-card:hover{transform:translateX(-3px);box-shadow:0 4px 20px rgba(0,0,0,.12)}
+.wl-card img{
+  width:50px;height:72px;object-fit:cover;
+  border-radius:6px;flex-shrink:0;
+  box-shadow:0 2px 10px rgba(0,0,0,.22);
+}
+.wl-no-cover{
+  width:50px;height:72px;border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.3rem;flex-shrink:0;
+  box-shadow:0 2px 10px rgba(0,0,0,.15);
+}
+.wl-info{flex:1;min-width:0}
+.wl-info h4{
+  font-family:'Playfair Display',serif;
+  font-size:.9rem;font-weight:600;color:var(--text-primary);
+  line-height:1.25;transition:color 1.5s;
+}
+.wl-info p{font-size:.76rem;color:var(--text-secondary);margin-top:2px;transition:color 1.5s}
+.wl-trope{
+  display:inline-block;margin-top:5px;
+  font-size:.68rem;padding:2px 8px;border-radius:10px;
+  background:var(--tag-bg);border:1px solid var(--tag-border);
+  color:var(--accent);font-weight:700;transition:all 1.5s;
+}
+/* Heart pop animation */
+@keyframes heartPop{
+  0%{transform:scale(1)}
+  40%{transform:scale(1.6)}
+  70%{transform:scale(.9)}
+  100%{transform:scale(1)}
+}
+.heart-pop{animation:heartPop .4s cubic-bezier(.34,1.56,.64,1)}
+.wl-actions{display:flex;gap:6px;margin-top:8px}
+.mini-btn{
+  font-size:.7rem;padding:3px 10px;border-radius:8px;
+  border:1px solid var(--panel-border);
+  background:rgba(255,255,255,.6);
+  color:var(--text-primary);cursor:pointer;font-weight:700;
+  transition:all .2s;
+}
+.mini-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.mini-btn.danger:hover{background:#d32f2f;border-color:#d32f2f}
+#wishlist-empty{
+  text-align:center;padding:40px 20px;
+  color:var(--text-secondary);
+}
+#wishlist-empty .wi{font-size:3rem;opacity:.35}
+#wishlist-empty p{font-size:.85rem;margin-top:10px;opacity:.6}
+
+/* ============================================================
+   SEARCH MODAL
+   ============================================================ */
+#modal-overlay{
+  position:fixed;inset:0;
+  background:rgba(10,6,2,.58);
+  z-index:300;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;
+  transition:opacity .3s;
+  backdrop-filter:blur(6px);
+  padding:16px;
+}
+#modal-overlay.open{opacity:1;pointer-events:all}
+#search-modal{
+  background:var(--panel-bg);
+  border:1px solid var(--panel-border);
+  border-radius:24px;
+  width:100%;max-width:580px;max-height:88vh;
+  overflow-y:auto;
+  box-shadow:0 30px 100px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.4);
+  transform:scale(.95) translateY(12px);
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1),background 1.5s,border-color 1.5s;
+  backdrop-filter:blur(20px) saturate(180%);
+}
+#modal-overlay.open #search-modal{transform:scale(1) translateY(0)}
+.modal-hdr{
+  padding:22px 24px 14px;
+  border-bottom:1px solid var(--panel-border);
+  display:flex;align-items:center;justify-content:space-between;
+  transition:border-color 1.5s;
+}
+.modal-hdr h3{
+  font-family:'Playfair Display',serif;
+  font-size:1.35rem;color:var(--text-primary);transition:color 1.5s;
+}
+.modal-body{padding:20px 24px 24px}
+.search-wrap{display:flex;gap:10px;margin-bottom:14px}
+.search-wrap input{
+  flex:1;padding:11px 16px;
+  border:1.5px solid var(--panel-border);
+  border-radius:12px;
+  font-family:'Lato',sans-serif;font-size:.9rem;
+  background:rgba(255,255,255,.65);color:var(--text-primary);
+  outline:none;transition:border-color .2s,box-shadow .2s,background 1.5s;
+}
+.search-wrap input::placeholder{color:var(--text-secondary);opacity:.6}
+.search-wrap input:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(192,98,47,.15);
+}
+.search-wrap button{
+  padding:11px 20px;background:var(--accent);
+  color:#fff;border:none;border-radius:12px;
+  font-size:.88rem;font-weight:700;cursor:pointer;
+  transition:background .2s,transform .15s;white-space:nowrap;
+}
+.search-wrap button:hover{background:var(--accent-h);transform:scale(1.03)}
+#search-loading{
+  text-align:center;padding:14px;
+  color:var(--text-secondary);font-size:.85rem;
+  display:none;align-items:center;justify-content:center;gap:8px;
+}
+.dots span{
+  display:inline-block;width:7px;height:7px;
+  background:var(--accent);border-radius:50%;margin:0 2px;
+  animation:dotBounce 1.1s infinite;
+}
+.dots span:nth-child(2){animation-delay:.2s}
+.dots span:nth-child(3){animation-delay:.4s}
+@keyframes dotBounce{0%,80%,100%{transform:scale(.7)}40%{transform:scale(1.25)}}
+#search-results{
+  display:flex;flex-direction:column;gap:9px;
+  max-height:260px;overflow-y:auto;margin-bottom:14px;
+}
+.res-card{
+  display:flex;gap:12px;align-items:center;
+  padding:10px 12px;
+  border:1.5px solid var(--panel-border);
+  border-radius:13px;cursor:pointer;
+  background:rgba(255,255,255,.45);
+  transition:all .2s;
+}
+.res-card:hover,.res-card.sel{
+  border-color:var(--accent);
+  background:rgba(192,98,47,.07);
+  transform:translateX(4px);
+}
+.res-card img{
+  width:40px;height:58px;object-fit:cover;
+  border-radius:5px;flex-shrink:0;
+  box-shadow:0 2px 8px rgba(0,0,0,.2);
+}
+.res-no-cover{
+  width:40px;height:58px;border-radius:5px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;flex-shrink:0;
+}
+.res-info h4{
+  font-family:'Playfair Display',serif;
+  font-size:.88rem;font-weight:600;
+  color:var(--text-primary);line-height:1.2;transition:color 1.5s;
+}
+.res-info p{font-size:.76rem;color:var(--text-secondary);margin-top:2px;transition:color 1.5s}
+.res-pages{font-size:.7rem;color:var(--accent);font-weight:700;margin-top:3px;transition:color 1.5s}
+/* Log form */
+#log-form{border-top:1px solid var(--panel-border);padding-top:16px;display:none;transition:border-color 1.5s}
+#log-form h4{
+  font-family:'Playfair Display',serif;
+  font-size:1rem;color:var(--text-primary);margin-bottom:12px;transition:color 1.5s;
+}
+#sel-preview{
+  display:flex;gap:12px;align-items:center;
+  background:rgba(255,255,255,.55);
+  border:1px solid var(--panel-border);
+  border-radius:12px;padding:10px 14px;margin-bottom:12px;
+  transition:background 1.5s,border-color 1.5s;
+}
+#sel-preview img{
+  width:36px;height:52px;object-fit:cover;
+  border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.18);
+}
+.sel-no-cover{
+  width:36px;height:52px;border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1rem;
+}
+.sel-info h5{
+  font-family:'Playfair Display',serif;
+  font-size:.85rem;font-weight:600;color:var(--text-primary);transition:color 1.5s;
+}
+.sel-info p{font-size:.76rem;color:var(--text-secondary);transition:color 1.5s}
+.status-toggle{display:flex;gap:8px;margin-bottom:12px}
+.stat-opt{
+  flex:1;text-align:center;padding:9px;
+  border:1.5px solid var(--panel-border);border-radius:11px;
+  cursor:pointer;font-size:.83rem;font-weight:700;
+  color:var(--text-secondary);
+  transition:all .2s;background:rgba(255,255,255,.45);
+}
+.stat-opt.active{border-color:var(--accent);background:rgba(192,98,47,.1);color:var(--accent)}
+.form-row{display:flex;gap:10px;margin-bottom:10px}
+.field{flex:1}
+.field label{
+  font-size:.75rem;font-weight:700;
+  color:var(--text-secondary);letter-spacing:.5px;
+  text-transform:uppercase;display:block;margin-bottom:4px;
+  transition:color 1.5s;
+}
+.field select,.field input[type=number]{
+  width:100%;padding:9px 12px;
+  border:1.5px solid var(--panel-border);
+  border-radius:10px;
+  font-family:'Lato',sans-serif;font-size:.86rem;
+  background:rgba(255,255,255,.65);color:var(--text-primary);
+  outline:none;transition:border-color .2s,background 1.5s;
+  appearance:auto;
+}
+.field select:focus,.field input:focus{border-color:var(--accent)}
+#add-book-btn{
+  width:100%;padding:13px;background:var(--accent);color:#fff;
+  border:none;border-radius:13px;
+  font-family:'Playfair Display',serif;
+  font-size:1rem;font-weight:600;cursor:pointer;
+  letter-spacing:.3px;
+  transition:background .2s,transform .15s,box-shadow .2s;
+  box-shadow:0 4px 18px rgba(0,0,0,.2);
+}
+#add-book-btn:hover{
+  background:var(--accent-h);
+  transform:translateY(-1px);
+  box-shadow:0 8px 28px rgba(0,0,0,.25);
+}
+
+/* ============================================================
+   DETAIL MODAL
+   ============================================================ */
+#detail-overlay{
+  position:fixed;inset:0;
+  background:rgba(10,6,2,.58);
+  z-index:400;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;
+  transition:opacity .3s;
+  backdrop-filter:blur(6px);padding:16px;
+}
+#detail-overlay.open{opacity:1;pointer-events:all}
+#detail-modal{
+  background:var(--panel-bg);
+  border:1px solid var(--panel-border);
+  border-radius:24px;
+  width:100%;max-width:460px;overflow:hidden;
+  box-shadow:0 30px 100px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.4);
+  transform:scale(.95) translateY(12px);
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1),background 1.5s,border-color 1.5s;
+  backdrop-filter:blur(20px) saturate(180%);
+}
+#detail-overlay.open #detail-modal{transform:scale(1) translateY(0)}
+#dm-banner{height:130px;position:relative;overflow:hidden}
+#dm-banner .blur-bg{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;filter:blur(10px) brightness(.6);transform:scale(1.1);
+}
+#dm-banner .thumb{
+  position:absolute;bottom:-30px;left:24px;
+  width:72px;height:104px;object-fit:cover;
+  border-radius:7px;
+  box-shadow:0 8px 24px rgba(0,0,0,.5);
+  border:3px solid var(--panel-bg);
+}
+#dm-banner .no-cover-dm{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:3.5rem;opacity:.5;
+}
+#dm-body{padding:44px 22px 22px}
+#dm-title{
+  font-family:'Playfair Display',serif;
+  font-size:1.3rem;font-weight:700;color:var(--text-primary);
+  line-height:1.25;transition:color 1.5s;
+}
+#dm-author{font-size:.85rem;color:var(--text-secondary);margin-top:4px;transition:color 1.5s}
+.dm-tags{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.dm-tag{font-size:.73rem;padding:3px 12px;border-radius:20px;font-weight:700}
+.dm-tag.trope{background:var(--tag-bg);border:1px solid var(--tag-border);color:var(--accent)}
+.dm-tag.status-read{background:rgba(76,175,80,.12);border:1px solid rgba(76,175,80,.35);color:#2e7d32}
+body.theme-night .dm-tag.status-read{background:rgba(76,175,80,.2);color:#81c784}
+.dm-tag.status-wishlist{background:rgba(33,150,243,.12);border:1px solid rgba(33,150,243,.35);color:#1565c0}
+.dm-stats-row{display:flex;gap:20px;margin:12px 0}
+.dm-stat span{
+  display:block;font-family:'Playfair Display',serif;
+  font-size:1.15rem;color:var(--accent);font-weight:700;
+  transition:color 1.5s;
+}
+.dm-stat small{
+  font-size:.7rem;color:var(--text-secondary);
+  text-transform:uppercase;letter-spacing:.5px;transition:color 1.5s;
+}
+.dm-actions{display:flex;gap:9px;margin-top:16px}
+.dm-actions button{
+  flex:1;padding:9px;border-radius:11px;
+  font-size:.8rem;font-weight:700;cursor:pointer;
+  border:1.5px solid var(--panel-border);
+  background:rgba(255,255,255,.55);color:var(--text-primary);
+  transition:all .2s;
+}
+.dm-del:hover{background:#d32f2f;color:#fff;border-color:#d32f2f}
+.dm-move:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.dm-pin:hover{background:#7b1fa2;color:#fff;border-color:#7b1fa2}
+.dm-cls:hover{background:rgba(0,0,0,.07)}
+
+/* ============================================================
+   AMBIENT SOUND PANEL
+   ============================================================ */
+#ambient-fab{
+  position:fixed;bottom:28px;right:28px;z-index:150;
+  width:52px;height:52px;border-radius:50%;
+  background:var(--panel-bg);
+  border:1px solid var(--panel-border);
+  backdrop-filter:blur(16px);
+  box-shadow:0 6px 24px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.4);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.3rem;cursor:pointer;
+  transition:all .2s,background 1.5s,border-color 1.5s;
+}
+#ambient-fab:hover{
+  transform:scale(1.1);
+  box-shadow:0 10px 36px rgba(0,0,0,.28);
+}
+#ambient-panel{
+  position:fixed;bottom:90px;right:28px;z-index:150;
+  background:var(--panel-bg);
+  border:1px solid var(--panel-border);
+  border-radius:18px;padding:14px;
+  backdrop-filter:blur(20px) saturate(180%);
+  box-shadow:0 14px 50px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.4);
+  display:none;flex-direction:column;gap:8px;
+  width:200px;
+  transition:background 1.5s,border-color 1.5s;
+}
+#ambient-panel.open{display:flex}
+#ambient-panel .ap-title{
+  font-size:.72rem;font-weight:700;text-transform:uppercase;
+  letter-spacing:.8px;color:var(--text-secondary);
+  margin-bottom:2px;transition:color 1.5s;
+}
+.ambient-btn{
+  display:flex;align-items:center;gap:9px;
+  padding:9px 12px;border-radius:11px;
+  background:rgba(255,255,255,.35);border:1px solid var(--panel-border);
+  cursor:pointer;transition:all .2s,background 1.5s,border-color 1.5s;
+  font-size:.83rem;font-weight:700;color:var(--text-primary);
+}
+.ambient-btn:hover,.ambient-btn.active{
+  background:var(--accent);color:#fff;border-color:var(--accent);
+}
+.ambient-icon{font-size:1rem}
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+#toast-container{
+  position:fixed;bottom:24px;left:50%;
+  transform:translateX(-50%);
+  z-index:9000;display:flex;flex-direction:column;gap:8px;align-items:center;
+}
+.toast{
+  background:rgba(20,12,6,.92);color:#fff;
+  padding:9px 22px;border-radius:30px;
+  font-size:.84rem;font-weight:600;
+  backdrop-filter:blur(10px);
+  animation:toastIn .3s ease forwards;
+  box-shadow:0 4px 20px rgba(0,0,0,.35);
+}
+body.theme-night .toast{background:rgba(10,14,40,.95)}
+@keyframes toastIn{from{opacity:0;transform:translateY(20px) scale(.9)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes toastOut{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(-12px) scale(.9)}}
+.toast.out{animation:toastOut .3s ease forwards}
+
+/* ============================================================
+   MISC UTILITIES
+   ============================================================ */
+@keyframes fadeInUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.fiu{animation:fadeInUp .45s ease forwards}
+
+/* 3D hover tilt on cards */
+.tilt-card{transform-style:preserve-3d;transition:transform .3s ease}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media(max-width:600px){
+  #wishlist-panel{width:100%;right:-100%}
+  .form-row{flex-direction:column}
+  #featured-card{flex-direction:column}
+  #featured-banner{width:100%;height:160px}
+  .dm-actions{flex-wrap:wrap}
+}
+</style>
+</head>
+<body class="theme-sunrise">
+
+<!-- ============================================================
+     CONFETTI CANVAS
+     ============================================================ -->
+<canvas id="confetti-canvas"></canvas>
+
+<!-- ============================================================
+     ACHIEVEMENT POPUP
+     ============================================================ -->
+<div id="ach-popup">
+  <div class="ap-icon" id="ap-icon">🏆</div>
+  <div class="ap-text">
+    <div class="ap-label">Achievement Unlocked!</div>
+    <div class="ap-name" id="ap-name">Bookworm</div>
+    <div class="ap-desc" id="ap-desc">Read 5 books</div>
+  </div>
+</div>
+
+<!-- ============================================================
+     BACKGROUND SVG SCENE
+     ============================================================ -->
+<div id="bg-scene" aria-hidden="true">
+<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+    <stop id="sg-a" offset="0%"/>
+    <stop id="sg-b" offset="55%"/>
+    <stop id="sg-c" offset="100%"/>
+  </linearGradient>
+  <radialGradient id="lampGlow" cx="50%" cy="100%" r="60%">
+    <stop offset="0%" stop-color="#ff9a00" stop-opacity="0.35"/>
+    <stop offset="100%" stop-color="#ff9a00" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="sunGrad" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#fff9c4"/>
+    <stop offset="100%" stop-color="#ffca28"/>
+  </radialGradient>
+  <filter id="blurF"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+
+<!-- SKY -->
+<rect width="1440" height="900" fill="url(#skyGrad)"/>
+
+<!-- STARS (night only via CSS) -->
+<g id="stars-layer">
+  <circle class="star" style="--tw-dur:2.1s;--tw-del:0s"   cx="120" cy="60" r="1.5"/>
+  <circle class="star" style="--tw-dur:3.3s;--tw-del:0.5s" cx="280" cy="35" r="1"/>
+  <circle class="star" style="--tw-dur:2.7s;--tw-del:1s"   cx="400" cy="80" r="2"/>
+  <circle class="star" style="--tw-dur:4s;--tw-del:0.2s"   cx="550" cy="45" r="1.5"/>
+  <circle class="star" style="--tw-dur:3s;--tw-del:1.5s"   cx="680" cy="25" r="1"/>
+  <circle class="star" style="--tw-dur:2.5s;--tw-del:0.8s" cx="800" cy="70" r="2"/>
+  <circle class="star" style="--tw-dur:3.8s;--tw-del:0.3s" cx="950" cy="40" r="1.5"/>
+  <circle class="star" style="--tw-dur:2.2s;--tw-del:1.2s" cx="1080" cy="55" r="1"/>
+  <circle class="star" style="--tw-dur:3.5s;--tw-del:0.7s" cx="1200" cy="30" r="2"/>
+  <circle class="star" style="--tw-dur:4.2s;--tw-del:0.1s" cx="1350" cy="75" r="1.5"/>
+  <circle class="star" style="--tw-dur:2.9s;--tw-del:1.8s" cx="160" cy="120" r="1"/>
+  <circle class="star" style="--tw-dur:3.1s;--tw-del:0.9s" cx="320" cy="100" r="1.5"/>
+  <circle class="star" style="--tw-dur:2.4s;--tw-del:1.3s" cx="480" cy="130" r="1"/>
+  <circle class="star" style="--tw-dur:3.6s;--tw-del:0.4s" cx="620" cy="90" r="2"/>
+  <circle class="star" style="--tw-dur:2.8s;--tw-del:1.6s" cx="760" cy="115" r="1.5"/>
+  <circle class="star" style="--tw-dur:4.1s;--tw-del:0.6s" cx="900" cy="95" r="1"/>
+  <circle class="star" style="--tw-dur:3.4s;--tw-del:1.1s" cx="1050" cy="120" r="1.5"/>
+  <circle class="star" style="--tw-dur:2.6s;--tw-del:1.9s" cx="1160" cy="85" r="2"/>
+  <circle class="star" style="--tw-dur:3.9s;--tw-del:0.5s" cx="1300" cy="110" r="1"/>
+  <circle class="star" style="--tw-dur:2.3s;--tw-del:1.4s" cx="220" cy="150" r="1.5"/>
+  <circle class="star" style="--tw-dur:3.7s;--tw-del:0.3s" cx="740" cy="160" r="1"/>
+  <circle class="star" style="--tw-dur:4.3s;--tw-del:2s"   cx="1100" cy="145" r="1.5"/>
+  <circle class="star" style="--tw-dur:2s;--tw-del:1.7s"   cx="60" cy="170" r="1"/>
+  <circle class="star" style="--tw-dur:3.2s;--tw-del:0.6s" cx="1380" cy="155" r="1.5"/>
+</g>
+
+<!-- MOON (night) -->
+<g id="moon-group">
+  <circle id="moon-glow" cx="900" cy="120" r="70" fill="rgba(200,220,255,.12)"/>
+  <circle cx="900" cy="120" r="42" fill="#f0f4ff"/>
+  <!-- Crescent shadow -->
+  <circle cx="920" cy="114" r="38" fill="url(#skyGrad)"/>
+</g>
+
+<!-- SUN -->
+<g id="sun-group">
+  <circle id="sun-glow-ring" cx="900" cy="160" r="70" fill="none" stroke="var(--sun-glow)" stroke-width="14" opacity=".4"/>
+  <circle id="sun-ball" cx="900" cy="160" r="48" fill="var(--sun-color)"/>
+</g>
+
+<!-- MOVING CLOUDS — Layer 1 (fast, small) -->
+<g id="clouds-layer-1" class="cloud-group">
+  <ellipse cx="200" cy="130" rx="70" ry="28"/>
+  <ellipse cx="165" cy="140" rx="45" ry="22"/>
+  <ellipse cx="240" cy="140" rx="52" ry="20"/>
+  <ellipse cx="700" cy="100" rx="60" ry="24"/>
+  <ellipse cx="665" cy="110" rx="40" ry="18"/>
+  <ellipse cx="740" cy="110" rx="48" ry="17"/>
+  <!-- Repeat for seamless wrap -->
+  <ellipse cx="1640" cy="130" rx="70" ry="28"/>
+  <ellipse cx="1605" cy="140" rx="45" ry="22"/>
+  <ellipse cx="1680" cy="140" rx="52" ry="20"/>
+</g>
+
+<!-- MOVING CLOUDS — Layer 2 (slow, large) -->
+<g id="clouds-layer-2" class="cloud-group">
+  <ellipse cx="500" cy="80" rx="100" ry="36"/>
+  <ellipse cx="450" cy="94" rx="65" ry="28"/>
+  <ellipse cx="560" cy="90" rx="75" ry="26"/>
+  <ellipse cx="1100" cy="95" rx="85" ry="30"/>
+  <ellipse cx="1060" cy="108" rx="55" ry="22"/>
+  <ellipse cx="1155" cy="104" rx="65" ry="21"/>
+  <ellipse cx="1940" cy="80" rx="100" ry="36"/>
+  <ellipse cx="1890" cy="94" rx="65" ry="28"/>
+</g>
+
+<!-- MOVING CLOUDS — Layer 3 (medium, opposite dir) -->
+<g id="clouds-layer-3" class="cloud-group">
+  <ellipse cx="350" cy="65" rx="80" ry="29"/>
+  <ellipse cx="310" cy="78" rx="52" ry="22"/>
+  <ellipse cx="400" cy="74" rx="60" ry="20"/>
+  <ellipse cx="950" cy="55" rx="90" ry="32"/>
+  <ellipse cx="900" cy="70" rx="60" ry="24"/>
+  <ellipse cx="1010" cy="65" rx="70" ry="22"/>
+</g>
+
+<!-- WATER / POND -->
+<ellipse cx="720" cy="660" rx="360" ry="55" class="water-el" opacity=".7"/>
+<ellipse cx="620" cy="668" rx="65" ry="9" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.5" class="water-el"/>
+<ellipse cx="800" cy="655" rx="50" ry="7" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1" class="water-el"/>
+
+<!-- GROUND -->
+<rect x="0" y="610" width="1440" height="290" class="leaf-d" opacity=".25"/>
+
+<!-- BG TREES -->
+<g opacity=".35">
+  <rect x="120" y="320" width="18" height="80" class="wood-el" rx="3"/>
+  <ellipse cx="129" cy="300" rx="40" ry="52" class="leaf-d"/>
+  <rect x="200" y="345" width="14" height="60" class="wood-el" rx="3"/>
+  <ellipse cx="207" cy="330" rx="30" ry="38" class="leaf-d"/>
+  <rect x="1280" y="310" width="18" height="90" class="wood-el" rx="3"/>
+  <ellipse cx="1289" cy="290" rx="42" ry="54" class="leaf-d"/>
+  <rect x="1350" y="325" width="14" height="72" class="wood-el" rx="3"/>
+  <ellipse cx="1357" cy="312" rx="32" ry="42" class="leaf-d"/>
+</g>
+
+<!-- LEFT TREE -->
+<rect x="55" y="385" width="24" height="200" class="wood-el" rx="4"/>
+<ellipse cx="67" cy="345" rx="65" ry="78" class="leaf-l"/>
+<ellipse cx="40" cy="368" rx="45" ry="58" class="leaf-d"/>
+<ellipse cx="96" cy="360" rx="50" ry="64" class="leaf-l"/>
+<!-- Vine -->
+<path d="M67,310 Q50,375 57,425 Q50,465 65,495" fill="none" stroke="var(--leaf-dark)" stroke-width="3" opacity=".7" style="stroke:var(--leaf-dark)"/>
+<ellipse cx="57" cy="445" rx="10" ry="8" class="leaf-d" opacity=".8"/>
+<ellipse cx="65" cy="478" rx="8" ry="7" class="leaf-d" opacity=".7"/>
+
+<!-- RIGHT TREE -->
+<rect x="1360" y="365" width="24" height="220" class="wood-el" rx="4"/>
+<ellipse cx="1372" cy="325" rx="68" ry="80" class="leaf-l"/>
+<ellipse cx="1344" cy="348" rx="48" ry="60" class="leaf-d"/>
+<ellipse cx="1400" cy="342" rx="52" ry="64" class="leaf-l"/>
+
+<!-- WINDOW FRAME -->
+<rect x="0" y="825" width="1440" height="75" class="wood-el"/>
+<rect x="0" y="0" width="76" height="900" class="wood-el"/>
+<rect x="1364" y="0" width="76" height="900" class="wood-el"/>
+<rect x="0" y="0" width="1440" height="55" class="wood-el"/>
+<rect x="706" y="55" width="28" height="770" class="wood-el" opacity=".7"/>
+<rect x="0" y="440" width="1440" height="26" class="wood-el" opacity=".6"/>
+<!-- Glass tints -->
+<rect id="win-tint" x="76" y="55" width="630" height="770" rx="3"/>
+<rect x="734" y="55" width="630" height="770" rx="3" fill="var(--window-tint)" style="transition:fill 2s ease"/>
+
+<!-- POT PLANT -->
+<g transform="translate(80,772)">
+  <path d="M10,50 L20,0 L70,0 L80,50Z" fill="#bf360c" rx="4"/>
+  <rect x="15" y="-5" width="60" height="8" rx="3" fill="#8d3a0e"/>
+  <ellipse cx="45" cy="0" rx="32" ry="6" fill="#d84315"/>
+  <ellipse cx="45" cy="0" rx="28" ry="5" fill="#4e342e"/>
+  <path d="M45,0 Q30,-42 20,-58" fill="none" class="leaf-l" stroke="var(--leaf-light)" stroke-width="3" style="stroke:var(--leaf-light);fill:none"/>
+  <path d="M45,0 Q58,-36 68,-50" fill="none" stroke="var(--leaf-light)" stroke-width="3" style="stroke:var(--leaf-light);fill:none"/>
+  <path d="M45,0 Q45,-48 45,-68" fill="none" stroke="var(--leaf-dark)" stroke-width="2.5" style="stroke:var(--leaf-dark);fill:none"/>
+  <ellipse cx="20" cy="-58" rx="16" ry="10" class="leaf-l" transform="rotate(-30,20,-58)"/>
+  <ellipse cx="68" cy="-50" rx="16" ry="10" class="leaf-l" transform="rotate(25,68,-50)"/>
+  <ellipse cx="45" cy="-68" rx="14" ry="9" class="leaf-d" transform="rotate(-10,45,-68)"/>
+</g>
+
+<!-- CANDLE (right) -->
+<g transform="translate(1285,752)">
+  <rect x="18" y="0" width="24" height="62" rx="3" fill="#fff8e1"/>
+  <rect x="16" y="60" width="28" height="8" rx="2" fill="#f0e0a0"/>
+  <ellipse cx="30" cy="-4" rx="5" ry="9" fill="#ffb300" opacity=".9">
+    <animate attributeName="ry" values="9;12;9;8;9" dur="1.8s" repeatCount="indefinite"/>
+    <animate attributeName="cx" values="30;31.5;30;28.5;30" dur="1.3s" repeatCount="indefinite"/>
+  </ellipse>
+  <ellipse cx="30" cy="-6" rx="3" ry="6" fill="#fff176" opacity=".85">
+    <animate attributeName="ry" values="6;8;6;5;6" dur="1.8s" repeatCount="indefinite"/>
+  </ellipse>
+  <path d="M18,22 Q14,28 16,38 Q18,44 20,41 Q18,32 20,26Z" fill="#fff8e1" opacity=".5"/>
+</g>
+
+<!-- LAMP GLOW OVERLAY (night) -->
+<rect id="lamp-glow" x="0" y="0" width="1440" height="900" fill="url(#lampGlow)"/>
+
+</svg>
+<div id="particles"></div>
+</div>
+
+<!-- Glow overlay -->
+<div id="glow-overlay"></div>
+
+<!-- ============================================================
+     MAIN APP
+     ============================================================ -->
+<div id="app">
+
+  <header>
+    <div class="logo">📖 Page<span>Nook</span></div>
+    <p class="tagline">Your cozy corner for every story</p>
+    <div id="theme-badge">🌅 Sunrise · 0 pages</div>
+  </header>
+
+  <!-- JOURNEY HERO -->
+  <div id="journey-hero">
+    <div class="journey-pages">
+      You have travelled <span id="journey-pages-val">0</span> pages
+    </div>
+    <div class="journey-equiv" id="journey-equiv">Start your reading adventure!</div>
+    <div class="quest-wrap">
+      <div class="quest-label">
+        <span id="quest-label-left">Reading Quest</span>
+        <span id="quest-label-right">0 / 100 pages</span>
+      </div>
+      <div class="quest-track">
+        <div class="quest-fill" id="quest-fill" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS RINGS -->
+  <div id="stats-row" role="region" aria-label="Reading statistics">
+    <div class="stat-ring-card tilt-card">
+      <div class="ring-wrap">
+        <svg width="70" height="70" viewBox="0 0 70 70">
+          <circle class="ring-bg" cx="35" cy="35" r="30"/>
+          <circle class="ring-prog" id="ring-books" cx="35" cy="35" r="30"/>
+        </svg>
+        <div class="ring-val" id="stat-books">0</div>
+      </div>
+      <div class="ring-label">Books Read</div>
+    </div>
+    <div class="stat-ring-card tilt-card">
+      <div class="ring-wrap">
+        <svg width="70" height="70" viewBox="0 0 70 70">
+          <circle class="ring-bg" cx="35" cy="35" r="30"/>
+          <circle class="ring-prog" id="ring-pages" cx="35" cy="35" r="30"/>
+        </svg>
+        <div class="ring-val" id="stat-pages" style="font-size:.85rem">0</div>
+      </div>
+      <div class="ring-label">Pages Read</div>
+    </div>
+    <div class="stat-ring-card tilt-card">
+      <div class="ring-wrap">
+        <svg width="70" height="70" viewBox="0 0 70 70">
+          <circle class="ring-bg" cx="35" cy="35" r="30"/>
+          <circle class="ring-prog" id="ring-wish" cx="35" cy="35" r="30"/>
+        </svg>
+        <div class="ring-val" id="stat-wish">0</div>
+      </div>
+      <div class="ring-label">Wishlist</div>
+    </div>
+    <div class="stat-ring-card tilt-card">
+      <div class="ring-wrap">
+        <svg width="70" height="70" viewBox="0 0 70 70">
+          <circle class="ring-bg" cx="35" cy="35" r="30"/>
+          <circle class="ring-prog" id="ring-tropes" cx="35" cy="35" r="30"/>
+        </svg>
+        <div class="ring-val" id="stat-tropes">0</div>
+      </div>
+      <div class="ring-label">Tropes</div>
+    </div>
+  </div>
+
+  <!-- GENRE CHART -->
+  <div id="genre-chart">
+    <h3>📊 Genre Breakdown</h3>
+    <div id="genre-bars"></div>
+  </div>
+
+  <!-- ACHIEVEMENTS BAR -->
+  <div id="achievements-bar" role="region" aria-label="Achievements"></div>
+
+  <!-- CONTROL PANEL -->
+  <div id="control-panel" role="toolbar">
+    <button class="ctrl-btn" id="open-search-btn">🔍 Search &amp; Log</button>
+    <button class="ctrl-btn" id="toggle-wishlist-btn">
+      💫 Wishlist
+      <span class="badge-pill" id="wl-badge">0</span>
+    </button>
+  </div>
+
+  <!-- TROPE FILTER -->
+  <div id="trope-filter" role="navigation" aria-label="Filter by trope"></div>
+
+  <!-- FEATURED BOOK -->
+  <section id="featured-section">
+    <h2>🌟 Book of the Month</h2>
+    <div id="featured-card" role="button" tabindex="0" aria-label="Featured book">
+      <div id="featured-banner">
+        <div class="no-cover">📚</div>
+      </div>
+      <div id="featured-info">
+        <div class="featured-label">✨ Featured Read</div>
+        <div id="featured-title">Loading…</div>
+        <div id="featured-author"></div>
+        <div class="featured-tags" id="featured-tags"></div>
+        <div id="featured-pages"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOOKSHELF -->
+  <section id="shelf-section" aria-label="Your virtual bookshelf">
+    <h2>📚 My Shelf</h2>
+    <div id="bookshelf-container">
+      <div id="shelf-empty" class="shelf-empty">
+        <div class="ei">📭</div>
+        <p>Your shelf awaits — search for a book to begin your journey!</p>
+      </div>
+      <div id="shelf-rows"></div>
+    </div>
+    <div id="shelf-info-bar" style="display:none"></div>
+  </section>
+
+  <footer style="margin-top:36px;text-align:center;font-size:.76rem;color:var(--text-secondary);opacity:.6">
+    Book data from <a href="https://openlibrary.org" target="_blank" rel="noopener" style="color:var(--accent)">Open Library</a> · Your data stays local 🔒
+  </footer>
+</div>
+
+<!-- ============================================================
+     WISHLIST PANEL
+     ============================================================ -->
+<aside id="wishlist-panel" role="complementary" aria-hidden="true">
+  <div class="panel-header">
+    <h3>💫 Wishlist</h3>
+    <button class="icon-btn" id="close-wishlist">✕</button>
+  </div>
+  <div id="wishlist-list">
+    <div id="wishlist-empty">
+      <div class="wi">🌙</div>
+      <p>Books you want to read will appear here.</p>
+    </div>
+  </div>
+</aside>
+
+<!-- ============================================================
+     SEARCH MODAL
+     ============================================================ -->
+<div id="modal-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+  <div id="search-modal">
+    <div class="modal-hdr">
+      <h3>📖 Find Your Next Book</h3>
+      <button class="icon-btn" id="close-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="search-wrap">
+        <input type="text" id="search-input" placeholder="Title, author, ISBN…" autocomplete="off" aria-label="Search books"/>
+        <button id="do-search">Search</button>
+      </div>
+      <div id="search-loading"><div class="dots"><span></span><span></span><span></span></div></div>
+      <div id="search-results" aria-live="polite"></div>
+      <div id="log-form">
+        <h4>Add to your shelf</h4>
+        <div id="sel-preview"></div>
+        <div style="margin-bottom:6px;font-size:.75rem;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px">Status</div>
+        <div class="status-toggle">
+          <div class="stat-opt active" data-s="read" id="s-read">✅ Read</div>
+          <div class="stat-opt" data-s="wishlist" id="s-wish">💫 Wishlist</div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="trope-sel">Core Trope *</label>
+            <select id="trope-sel">
+              <option value="">— Select Trope —</option>
+              <option value="Enemies-to-Lovers">💔 Enemies-to-Lovers</option>
+              <option value="Forced Proximity">🏠 Forced Proximity</option>
+              <option value="Slow Burn">🕯️ Slow Burn</option>
+              <option value="Second Chance">🔄 Second Chance</option>
+              <option value="Fake Dating">🎭 Fake Dating</option>
+              <option value="Grumpy x Sunshine">☀️ Grumpy × Sunshine</option>
+              <option value="Psychological Thriller">🧠 Psychological Thriller</option>
+              <option value="Found Family">🫂 Found Family</option>
+              <option value="Chosen One">⚔️ Chosen One</option>
+              <option value="Dark Academia">📜 Dark Academia</option>
+              <option value="Dystopian">🌆 Dystopian</option>
+              <option value="Unreliable Narrator">🔮 Unreliable Narrator</option>
+              <option value="Redemption Arc">🌱 Redemption Arc</option>
+              <option value="Historical Romance">🕰️ Historical Romance</option>
+              <option value="Fantasy Adventure">🗺️ Fantasy Adventure</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pages-input">Pages</label>
+            <input type="number" id="pages-input" min="1" max="9999" placeholder="e.g. 384"/>
+          </div>
+        </div>
+        <button id="add-book-btn">Add to Shelf ✨</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     DETAIL MODAL
+     ============================================================ -->
+<div id="detail-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+  <div id="detail-modal">
+    <div id="dm-banner"></div>
+    <div id="dm-body">
+      <div id="dm-title"></div>
+      <div id="dm-author"></div>
+      <div class="dm-tags" id="dm-tags"></div>
+      <div class="dm-stats-row" id="dm-stats"></div>
+      <div class="dm-actions">
+        <button class="dm-move" id="dm-move">🔄 Move</button>
+        <button class="dm-pin"  id="dm-pin" >📌 Feature</button>
+        <button class="dm-del"  id="dm-del" >🗑️ Remove</button>
+        <button class="dm-cls"  id="dm-cls" >✕</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     AMBIENT SOUND
+     ============================================================ -->
+<button id="ambient-fab" aria-label="Ambient sounds" title="Ambient sounds">🎵</button>
+<div id="ambient-panel" role="menu">
+  <div class="ap-title">Ambient Mode</div>
+  <button class="ambient-btn" data-mode="coffee" role="menuitem">
+    <span class="ambient-icon">☕</span> Coffee Shop
+  </button>
+  <button class="ambient-btn" data-mode="rain" role="menuitem">
+    <span class="ambient-icon">🌧️</span> Rainy Library
+  </button>
+  <button class="ambient-btn" data-mode="fire" role="menuitem">
+    <span class="ambient-icon">🔥</span> Fireplace
+  </button>
+  <button class="ambient-btn" data-mode="night" role="menuitem">
+    <span class="ambient-icon">🌙</span> Quiet Night
+  </button>
+  <button class="ambient-btn" data-mode="off" role="menuitem" style="opacity:.6">
+    <span class="ambient-icon">🔇</span> Off
+  </button>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container" aria-live="assertive"></div>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+'use strict';
+
+/* ── CONSTANTS ──────────────────────────────────────────────── */
+const STORAGE_KEY = 'pagenook_v3';
+const BOOKS_PER_ROW = 16;
+
+// 5 thematic stages keyed by max pages
+const THEMES = [
+  { id:'sunrise',   max:100,      label:'🌅 Sunrise',          cls:'theme-sunrise',   sunCX:'72%', sunCY:'72%' },
+  { id:'morning',   max:300,      label:'🌤️ Morning',          cls:'theme-morning',   sunCX:'55%', sunCY:'52%' },
+  { id:'afternoon', max:600,      label:'☀️ Afternoon',         cls:'theme-afternoon', sunCX:'82%', sunCY:'25%' },
+  { id:'sunset',    max:1000,     label:'🌇 Sunset',            cls:'theme-sunset',    sunCX:'20%', sunCY:'76%' },
+  { id:'night',     max:Infinity, label:'🌙 Night Library',     cls:'theme-night',     sunCX:'90%', sunCY:'115%'},
+];
+
+// Trope → spine colour (dark, light)
+const TC = {
+  'Enemies-to-Lovers':     ['#c62828','#ef5350'],
+  'Forced Proximity':      ['#1565c0','#1e88e5'],
+  'Slow Burn':             ['#e65100','#fb8c00'],
+  'Second Chance':         ['#6a1b9a','#8e24aa'],
+  'Fake Dating':           ['#ad1457','#d81b60'],
+  'Grumpy x Sunshine':     ['#f57f17','#fdd835'],
+  'Psychological Thriller':['#212121','#424242'],
+  'Found Family':          ['#2e7d32','#43a047'],
+  'Chosen One':            ['#0277bd','#039be5'],
+  'Dark Academia':         ['#3e2723','#6d4c41'],
+  'Dystopian':             ['#37474f','#546e7a'],
+  'Unreliable Narrator':   ['#4a148c','#6a1b9a'],
+  'Redemption Arc':        ['#1b5e20','#2e7d32'],
+  'Historical Romance':    ['#bf360c','#e64a19'],
+  'Fantasy Adventure':     ['#0d47a1','#1976d2'],
+};
+const DEF_CLR = ['#795548','#8d6e63'];
+
+// Trope colours for genre chart bars
+const TC_CHART = {
+  'Enemies-to-Lovers':'#ef5350','Forced Proximity':'#1e88e5','Slow Burn':'#fb8c00',
+  'Second Chance':'#8e24aa','Fake Dating':'#d81b60','Grumpy x Sunshine':'#fdd835',
+  'Psychological Thriller':'#616161','Found Family':'#43a047','Chosen One':'#039be5',
+  'Dark Academia':'#8d6e63','Dystopian':'#78909c','Unreliable Narrator':'#7b1fa2',
+  'Redemption Arc':'#2e7d32','Historical Romance':'#e64a19','Fantasy Adventure':'#1976d2',
+};
+
+// Achievements definition
+const ACHIEVEMENTS = [
+  { id:'first_book',   icon:'📖', name:'First Chapter',    desc:'Log your first book',            check: s => s.read >= 1 },
+  { id:'bookworm',     icon:'🐛', name:'Bookworm',         desc:'Read 5 books',                   check: s => s.read >= 5 },
+  { id:'shelf_lover',  icon:'📚', name:'Full Shelf',       desc:'Read 20 books',                  check: s => s.read >= 20 },
+  { id:'page_100',     icon:'💯', name:'Century Reader',   desc:'Read 100 pages',                 check: s => s.pages >= 100 },
+  { id:'page_500',     icon:'🥈', name:'Half-Thousand',    desc:'Read 500 pages',                 check: s => s.pages >= 500 },
+  { id:'page_1000',    icon:'🏅', name:'1000 Pages Club',  desc:'Read 1,000 pages',               check: s => s.pages >= 1000 },
+  { id:'night_owl',    icon:'🦉', name:'Night Owl',        desc:'Unlock the Night Library theme', check: s => s.pages >= 1000 },
+  { id:'trope_3',      icon:'🏷️', name:'Trope Collector',  desc:'Tag 3 different tropes',         check: s => s.uniqueTropes >= 3 },
+  { id:'trope_5',      icon:'🎭', name:'Trope Master',     desc:'Tag 5 different tropes',         check: s => s.uniqueTropes >= 5 },
+  { id:'wish_3',       icon:'🌠', name:'Dream Collector',  desc:'Add 3 books to wishlist',        check: s => s.wishlist >= 3 },
+  { id:'fantasy',      icon:'🗺️', name:'Fantasy Explorer', desc:'Read 3 Fantasy Adventure books', check: s => (s.tropeCount['Fantasy Adventure']||0) >= 3 },
+  { id:'dark_acad',    icon:'📜', name:'Dark Academist',   desc:'Read 2 Dark Academia books',     check: s => (s.tropeCount['Dark Academia']||0) >= 2 },
+  { id:'thriller',     icon:'🧠', name:'Thriller Fan',     desc:'Read 2 Psychological Thrillers', check: s => (s.tropeCount['Psychological Thriller']||0) >= 2 },
+  { id:'romance',      icon:'💕', name:'Hopeless Romantic',desc:'Read 3 romance-trope books',     check: s => (s.tropeCount['Enemies-to-Lovers']||0)+(s.tropeCount['Historical Romance']||0)+(s.tropeCount['Fake Dating']||0)+(s.tropeCount['Slow Burn']||0) >= 3 },
+  { id:'weekend',      icon:'🗓️', name:'Weekend Reader',   desc:'Add a book on a weekend',        check: s => s.addedOnWeekend },
+  { id:'completionist',icon:'🌈', name:'Completionist',    desc:'Unlock all 5 themes',            check: s => s.pages >= 1000 && s.read >= 5 },
+];
+
+/* ── STATE ──────────────────────────────────────────────────── */
+let STATE = {
+  books: [],
+  unlockedAchs: [],
+  featuredBookId: null,
+  sessionAdded: 0,
+  addedOnWeekend: false,
+};
+
+let selectedBook  = null;
+let selectedStatus= 'read';
+let activeFilter  = 'all';
+let detailBookId  = null;
+
+// Animation tracking
+let countUpTargets = {};  // { elementId: targetValue }
+
+/* ── STORAGE ────────────────────────────────────────────────── */
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    books: STATE.books,
+    unlockedAchs: STATE.unlockedAchs,
+    featuredBookId: STATE.featuredBookId,
+    addedOnWeekend: STATE.addedOnWeekend,
+  }));
+}
+function load() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    STATE.books         = raw.books         || [];
+    STATE.unlockedAchs  = raw.unlockedAchs  || [];
+    STATE.featuredBookId= raw.featuredBookId|| null;
+    STATE.addedOnWeekend= raw.addedOnWeekend|| false;
+  } catch { STATE.books = []; }
+}
+
+/* ── UTILITIES ──────────────────────────────────────────────── */
+const eid = id => document.getElementById(id);
+function genId() { return Date.now().toString(36)+Math.random().toString(36).slice(2); }
+function esc(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function showToast(msg, dur=3000) {
+  const tc = eid('toast-container');
+  const t  = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  tc.appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(()=>t.remove(),350); }, dur);
+}
+
+/* ── COUNT-UP ANIMATION ─────────────────────────────────────── */
+function countUp(el, target, duration=1200, prefix='', suffix='') {
+  const start = performance.now();
+  const from  = parseInt(el.textContent.replace(/\D/g,''))||0;
+  function step(now) {
+    const p = Math.min((now-start)/duration, 1);
+    const ease = p<.5 ? 2*p*p : -1+(4-2*p)*p; // easeInOut
+    const val  = Math.round(from + (target-from)*ease);
+    el.textContent = prefix + val.toLocaleString() + suffix;
+    if(p<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+/* ── CIRCULAR RING ANIMATION ────────────────────────────────── */
+function setRing(ringId, pct) {
+  const r   = 30;
+  const circ= 2*Math.PI*r; // ≈ 188.5
+  const ring= eid(ringId);
+  if(!ring) return;
+  ring.style.strokeDasharray  = circ;
+  ring.style.strokeDashoffset = circ - (pct/100)*circ;
+}
+
+/* ── THEME ENGINE ───────────────────────────────────────────── */
+function getTheme(pages) {
+  return THEMES.find(t=>pages<=t.max) || THEMES[THEMES.length-1];
+}
+
+function applyTheme(pages) {
+  const body  = document.body;
+  const theme = getTheme(pages);
+
+  THEMES.forEach(t=>body.classList.remove(t.cls));
+  body.classList.add(theme.cls);
+
+  eid('theme-badge').textContent = `${theme.label} · ${pages.toLocaleString()} pages`;
+
+  // Move sun position
+  const sun = eid('sun-ball');
+  const glr = eid('sun-glow-ring');
+  const pct = pages / (THEMES[THEMES.length-2].max);
+  // Sun travels left-to-right then sets
+  const sunY = theme.id==='night' ? 110 : 15 + (1-parseFloat(theme.sunCY)/100)*65;
+  sun.setAttribute('cx', theme.sunCX.replace('%','')+'%');
+  glr.setAttribute('cx', theme.sunCX.replace('%','')+'%');
+  sun.style.transition = 'cx 2s ease, cy 2s ease, r 2s ease, fill 2s ease';
+
+  // Quest bar
+  const themeIdx = THEMES.indexOf(theme);
+  const prevMax  = themeIdx > 0 ? THEMES[themeIdx-1].max : 0;
+  const range    = theme.max === Infinity ? 500 : theme.max - prevMax;
+  const prog     = theme.max === Infinity ? 100 : Math.min(((pages-prevMax)/range)*100, 100);
+  eid('quest-fill').style.width = prog + '%';
+
+  const nextTheme = THEMES[themeIdx+1];
+  eid('quest-label-left').textContent  = theme.label;
+  eid('quest-label-right').textContent = nextTheme
+    ? `${pages} / ${theme.max} pages → ${nextTheme.label}`
+    : '🏆 All themes unlocked!';
+}
+
+/* ── DERIVE STATS ───────────────────────────────────────────── */
+function deriveStats() {
+  const readBooks = STATE.books.filter(b=>b.status==='read');
+  const pages     = readBooks.reduce((a,b)=>a+(b.pages||0),0);
+  const tropeCount= {};
+  readBooks.forEach(b=>{ if(b.trope) tropeCount[b.trope]=(tropeCount[b.trope]||0)+1; });
+  const uniqueTropes = Object.keys(tropeCount).length;
+  return {
+    read: readBooks.length,
+    pages,
+    wishlist: STATE.books.filter(b=>b.status==='wishlist').length,
+    uniqueTropes,
+    tropeCount,
+    addedOnWeekend: STATE.addedOnWeekend,
+  };
+}
+
+/* ── UPDATE STATS UI ────────────────────────────────────────── */
+function updateStats() {
+  const s = deriveStats();
+
+  // Count-up
+  countUp(eid('stat-books'),  s.read,        900);
+  countUp(eid('stat-pages'),  s.pages,       1200);
+  countUp(eid('stat-wish'),   s.wishlist,    600);
+  countUp(eid('stat-tropes'), s.uniqueTropes,600);
+  countUp(eid('journey-pages-val'), s.pages, 1200);
+
+  // Journey equiv
+  const novels = Math.round(s.pages/280);
+  eid('journey-equiv').textContent = s.pages === 0
+    ? 'Start your reading adventure!'
+    : `≈ the length of ${novels > 0 ? novels : 'less than 1'} novel${novels!==1?'s':''} · ${s.read} book${s.read!==1?'s':''} completed`;
+
+  // Rings (% of a "good" max for display)
+  setRing('ring-books',  Math.min(s.read/20*100,  100));
+  setRing('ring-pages',  Math.min(s.pages/1500*100,100));
+  setRing('ring-wish',   Math.min(s.wishlist/10*100,100));
+  setRing('ring-tropes', Math.min(s.uniqueTropes/15*100,100));
+
+  // Wishlist badge
+  const badge = eid('wl-badge');
+  badge.textContent = s.wishlist;
+  badge.style.display = s.wishlist > 0 ? 'inline-flex' : 'none';
+
+  applyTheme(s.pages);
+  renderGenreChart(s.tropeCount);
+  checkAchievements(s);
+}
+
+/* ── GENRE CHART ────────────────────────────────────────────── */
+function renderGenreChart(tropeCount) {
+  const chart = eid('genre-chart');
+  const bars  = eid('genre-bars');
+  const entries = Object.entries(tropeCount).sort((a,b)=>b[1]-a[1]);
+  if(entries.length === 0) { chart.style.display='none'; return; }
+  chart.style.display='block';
+  const maxCount = entries[0][1];
+  bars.innerHTML = entries.map(([trope,count])=>`
+    <div class="genre-bar-row">
+      <div class="genre-bar-label">${esc(trope)}</div>
+      <div class="genre-bar-track">
+        <div class="genre-bar-fill" style="width:${(count/maxCount)*100}%;background:${TC_CHART[trope]||'#888'}"></div>
+      </div>
+      <div class="genre-bar-count">${count}</div>
+    </div>
+  `).join('');
+  // Animate bars in
+  setTimeout(()=>{
+    bars.querySelectorAll('.genre-bar-fill').forEach(b=>{
+      const w = b.style.width;
+      b.style.width='0%';
+      requestAnimationFrame(()=>{ b.style.transition='width 1s ease'; b.style.width=w; });
+    });
+  },50);
+}
+
+/* ── RENDER SHELF ───────────────────────────────────────────── */
+function spineColors(trope){ return TC[trope]||DEF_CLR; }
+function spineH(pages){ return Math.round(82+(Math.max(50,Math.min(pages||200,900))-50)/850*56); }
+
+function renderShelf(newBookId=null) {
+  const container = eid('shelf-rows');
+  const emptyEl   = eid('shelf-empty');
+  const infoBar   = eid('shelf-info-bar');
+  const tropeBar  = eid('trope-filter');
+
+  const readBooks = STATE.books.filter(b=>b.status==='read');
+  const filtered  = activeFilter==='all'
+    ? readBooks
+    : readBooks.filter(b=>b.trope===activeFilter);
+
+  emptyEl.style.display   = readBooks.length===0 ? 'flex' : 'none';
+  container.style.display = readBooks.length===0 ? 'none' : 'block';
+  tropeBar.style.display  = STATE.books.length===0 ? 'none' : 'flex';
+  infoBar.style.display   = readBooks.length===0 ? 'none' : 'block';
+
+  buildTropeFilter(readBooks);
+
+  container.innerHTML='';
+
+  if(filtered.length===0 && readBooks.length>0){
+    container.innerHTML='<div class="shelf-empty"><div class="ei">🔍</div><p>No books match this filter.</p></div>';
+    return;
+  }
+
+  // Fill with empty slot placeholders to show "filling up" effect
+  const totalSlots = Math.ceil(filtered.length/BOOKS_PER_ROW)*BOOKS_PER_ROW;
+
+  for(let i=0;i<filtered.length;i+=BOOKS_PER_ROW){
+    const rowBooks = filtered.slice(i,i+BOOKS_PER_ROW);
+    const rowDiv   = document.createElement('div');
+    rowDiv.className='shelf-row fiu';
+    rowDiv.style.animationDelay=(i/BOOKS_PER_ROW*0.1)+'s';
+
+    // Books
+    rowBooks.forEach(book=>{
+      const [c1,c2]=spineColors(book.trope);
+      const h=spineH(book.pages);
+      const w=24+Math.floor(Math.abs(book.id.charCodeAt(0)-97)%12)+2; // pseudo-random width from id
+      const isNew = book.id===newBookId;
+      const titleShort=book.title.length>22?book.title.slice(0,20)+'…':book.title;
+      const spine=document.createElement('div');
+      spine.className='book-spine'+(isNew?' spine-new':'');
+      spine.dataset.id=book.id;
+      spine.style.cssText=`background:linear-gradient(150deg,${c1} 0%,${c2} 100%);height:${h}px;width:${w}px;`;
+      spine.setAttribute('role','button');
+      spine.setAttribute('tabindex','0');
+      spine.setAttribute('aria-label',book.title);
+      spine.innerHTML=`
+        <span class="spine-title">${esc(titleShort)}</span>
+        <div class="spine-tip">
+          <strong>${esc(book.title)}</strong><br>
+          <span style="opacity:.75">${esc(book.author||'Unknown')}</span><br>
+          <span style="font-size:.68rem;opacity:.65">${esc(book.trope)} · ${book.pages||'?'}p</span>
+        </div>
+      `;
+      spine.addEventListener('click',()=>openDetail(book.id));
+      spine.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')openDetail(book.id);});
+      rowDiv.appendChild(spine);
+    });
+
+    // Empty slots on last row
+    if(i+BOOKS_PER_ROW>=filtered.length){
+      const emptyCount=BOOKS_PER_ROW-rowBooks.length;
+      for(let j=0;j<Math.min(emptyCount,4);j++){
+        const slot=document.createElement('div');
+        slot.className='shelf-slot-empty';
+        slot.style.height=(82+j*4)+'px';
+        rowDiv.appendChild(slot);
+      }
+    }
+
+    container.appendChild(rowDiv);
+    const plank=document.createElement('div');
+    plank.className='shelf-plank';
+    container.appendChild(plank);
+  }
+
+  // Shelf info
+  const totalRows=Math.ceil(filtered.length/BOOKS_PER_ROW);
+  infoBar.textContent=`${filtered.length} book${filtered.length!==1?'s':''} on shelf · ${totalRows} shelf row${totalRows!==1?'s':''}`;
+}
+
+function buildTropeFilter(readBooks){
+  const bar=eid('trope-filter');
+  const tropes=[...new Set(readBooks.map(b=>b.trope).filter(Boolean))];
+  bar.innerHTML=`<button class="trope-pill ${activeFilter==='all'?'active':''}" data-trope="all">All</button>`;
+  tropes.forEach(trope=>{
+    const p=document.createElement('button');
+    p.className='trope-pill'+(activeFilter===trope?' active':'');
+    p.dataset.trope=trope;
+    p.textContent=trope;
+    bar.appendChild(p);
+  });
+  bar.querySelectorAll('.trope-pill').forEach(p=>{
+    p.addEventListener('click',()=>{
+      activeFilter=p.dataset.trope;
+      bar.querySelectorAll('.trope-pill').forEach(x=>x.classList.remove('active'));
+      p.classList.add('active');
+      renderShelf();
+    });
+  });
+}
+
+/* ── RENDER WISHLIST ────────────────────────────────────────── */
+function renderWishlist(){
+  const list=eid('wishlist-list');
+  const empty=eid('wishlist-empty');
+  const wl=STATE.books.filter(b=>b.status==='wishlist');
+  empty.style.display=wl.length===0?'block':'none';
+  list.querySelectorAll('.wl-card').forEach(c=>c.remove());
+  wl.forEach(book=>{
+    const [c1,c2]=spineColors(book.trope);
+    const card=document.createElement('div');
+    card.className='wl-card fiu';
+    card.dataset.id=book.id;
+    card.innerHTML=`
+      ${book.coverUrl?`<img src="${esc(book.coverUrl)}" alt="Cover" loading="lazy"/>`:`<div class="wl-no-cover" style="background:linear-gradient(135deg,${c1},${c2})">📖</div>`}
+      <div class="wl-info">
+        <h4>${esc(book.title)}</h4>
+        <p>${esc(book.author||'Unknown')}</p>
+        ${book.pages?`<p style="font-size:.7rem;color:var(--accent);font-weight:700;margin-top:2px">${book.pages}p</p>`:''}
+        <span class="wl-trope">${esc(book.trope)}</span>
+        <div class="wl-actions">
+          <button class="mini-btn" data-id="${esc(book.id)}" data-act="read">✅ Mark Read</button>
+          <button class="mini-btn danger" data-id="${esc(book.id)}" data-act="del">🗑️</button>
+        </div>
+      </div>
+    `;
+    // Heart pop on hover
+    card.addEventListener('mouseenter',()=>{
+      const h=card.querySelector('.wl-no-cover,img');
+      if(h){ h.classList.remove('heart-pop'); void h.offsetWidth; h.classList.add('heart-pop'); }
+    });
+    list.appendChild(card);
+  });
+  list.querySelectorAll('[data-act]').forEach(btn=>{
+    btn.addEventListener('click',e=>{
+      e.stopPropagation();
+      if(btn.dataset.act==='read') moveToRead(btn.dataset.id);
+      else removeBook(btn.dataset.id);
+    });
+  });
+}
+
+/* ── FEATURED BOOK ──────────────────────────────────────────── */
+function renderFeatured(){
+  const sec=eid('featured-section');
+  const readBooks=STATE.books.filter(b=>b.status==='read');
+  if(readBooks.length===0){ sec.style.display='none'; return; }
+  sec.style.display='block';
+
+  const book=STATE.featuredBookId
+    ? STATE.books.find(b=>b.id===STATE.featuredBookId && b.status==='read')
+    : readBooks[readBooks.length-1];
+
+  if(!book){ sec.style.display='none'; return; }
+
+  const [c1,c2]=spineColors(book.trope);
+  const banner=eid('featured-banner');
+  banner.innerHTML=book.coverUrl
+    ?`<img class="blur-bg" src="${esc(book.coverUrl)}" alt=""/><img class="thumb" src="${esc(book.coverUrl)}" alt="Cover of ${esc(book.title)}"/>`
+    :`<div class="no-cover" style="background:linear-gradient(135deg,${c1},${c2})">📚</div>`;
+
+  eid('featured-title').textContent  = book.title;
+  eid('featured-author').textContent = book.author||'Unknown Author';
+  eid('featured-tags').innerHTML=`<span class="featured-tag">${esc(book.trope)}</span><span class="featured-tag">✅ Read</span>`;
+  eid('featured-pages').textContent = book.pages ? `${book.pages} pages · Added ${new Date(book.dateAdded).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}` : '';
+
+  eid('featured-card').onclick=()=>openDetail(book.id);
+  eid('featured-card').onkeydown=e=>{if(e.key==='Enter')openDetail(book.id);};
+}
+
+/* ── RENDER ALL ─────────────────────────────────────────────── */
+function renderAll(newBookId=null){
+  renderShelf(newBookId);
+  renderWishlist();
+  renderFeatured();
+  updateStats();
+}
+
+/* ── ACHIEVEMENTS ───────────────────────────────────────────── */
+function checkAchievements(s){
+  let anyNew=false;
+  ACHIEVEMENTS.forEach(a=>{
+    if(!STATE.unlockedAchs.includes(a.id) && a.check(s)){
+      STATE.unlockedAchs.push(a.id);
+      anyNew=true;
+      showAchievement(a);
+    }
+  });
+  if(anyNew){ save(); renderAchievementsBar(); }
+}
+
+function renderAchievementsBar(){
+  const bar=eid('achievements-bar');
+  if(STATE.unlockedAchs.length===0){ bar.style.display='none'; return; }
+  bar.style.display='flex';
+  bar.innerHTML=STATE.unlockedAchs.map(id=>{
+    const a=ACHIEVEMENTS.find(x=>x.id===id);
+    return a?`<div class="ach-chip" title="${esc(a.desc)}"><span class="ach-icon">${a.icon}</span>${esc(a.name)}</div>`:'';
+  }).join('');
+}
+
+let achQueue=[];
+let achShowing=false;
+function showAchievement(ach){
+  achQueue.push(ach);
+  if(!achShowing) processAchQueue();
+}
+function processAchQueue(){
+  if(achQueue.length===0){ achShowing=false; return; }
+  achShowing=true;
+  const a=achQueue.shift();
+  eid('ap-icon').textContent=a.icon;
+  eid('ap-name').textContent=a.name;
+  eid('ap-desc').textContent=a.desc;
+  const popup=eid('ach-popup');
+  popup.classList.add('show');
+  fireConfetti();
+  setTimeout(()=>{
+    popup.classList.remove('show');
+    setTimeout(processAchQueue, 500);
+  }, 3500);
+}
+
+/* ── CONFETTI ───────────────────────────────────────────────── */
+function fireConfetti(){
+  const canvas=eid('confetti-canvas');
+  canvas.width=window.innerWidth;
+  canvas.height=window.innerHeight;
+  const ctx=canvas.getContext('2d');
+  const colors=['#f44336','#e91e63','#9c27b0','#3f51b5','#2196f3','#00bcd4','#4caf50','#ffeb3b','#ff9800','#ff5722'];
+  const particles=[];
+  for(let i=0;i<120;i++){
+    particles.push({
+      x:Math.random()*canvas.width,
+      y:-20,
+      r:Math.random()*6+2,
+      color:colors[Math.floor(Math.random()*colors.length)],
+      vx:(Math.random()-0.5)*6,
+      vy:Math.random()*4+2,
+      gravity:0.1+Math.random()*0.1,
+      rot:Math.random()*360,
+      rotV:Math.random()*8-4,
+      shape:Math.random()>.5?'rect':'circle',
+      w:Math.random()*10+4,
+      h:Math.random()*5+3,
+    });
+  }
+  let frame;
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    let alive=false;
+    particles.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;p.vy+=p.gravity;p.rot+=p.rotV;
+      if(p.y<canvas.height+20){ alive=true; }
+      ctx.save();
+      ctx.translate(p.x,p.y);
+      ctx.rotate(p.rot*Math.PI/180);
+      ctx.fillStyle=p.color;
+      ctx.globalAlpha=Math.max(0,1-(p.y/canvas.height));
+      if(p.shape==='rect') ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+      else { ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill(); }
+      ctx.restore();
+    });
+    if(alive) frame=requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+  cancelAnimationFrame(frame);
+  draw();
+}
+
+/* ── OPEN LIBRARY API ───────────────────────────────────────── */
+async function searchBooks(q){
+  const url=`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&fields=key,title,author_name,cover_i,number_of_pages_median,first_publish_year&limit=12`;
+  const r=await fetch(url);
+  if(!r.ok) throw new Error('Network error');
+  return (await r.json()).docs||[];
+}
+function coverUrl(id,sz='M'){ return id?`https://covers.openlibrary.org/b/id/${id}-${sz}.jpg`:null; }
+
+/* ── SEARCH MODAL ───────────────────────────────────────────── */
+const modalOv   = eid('modal-overlay');
+const searchInp = eid('search-input');
+const loading   = eid('search-loading');
+const results   = eid('search-results');
+const logForm   = eid('log-form');
+
+function openSearch(){
+  modalOv.classList.add('open');
+  modalOv.setAttribute('aria-hidden','false');
+  searchInp.focus();
+  results.innerHTML='';
+  logForm.style.display='none';
+  selectedBook=null;
+  selectedStatus='read';
+  eid('s-read').classList.add('active');
+  eid('s-wish').classList.remove('active');
+  eid('trope-sel').value='';
+  eid('pages-input').value='';
+}
+function closeSearch(){
+  modalOv.classList.remove('open');
+  modalOv.setAttribute('aria-hidden','true');
+}
+eid('open-search-btn').addEventListener('click',openSearch);
+eid('close-modal').addEventListener('click',closeSearch);
+modalOv.addEventListener('click',e=>{ if(e.target===modalOv) closeSearch(); });
+
+async function doSearch(){
+  const q=searchInp.value.trim();
+  if(!q) return;
+  results.innerHTML='';logForm.style.display='none';selectedBook=null;
+  loading.style.display='flex';
+  try{
+    const docs=await searchBooks(q);
+    loading.style.display='none';
+    if(!docs.length){ results.innerHTML='<p style="text-align:center;padding:18px;color:var(--text-secondary);font-size:.86rem">No results found.</p>'; return; }
+    docs.forEach(doc=>{
+      const title  = doc.title||'Unknown';
+      const author = (doc.author_name||[]).slice(0,2).join(', ')||'Unknown Author';
+      const cid    = doc.cover_i;
+      const pages  = doc.number_of_pages_median||null;
+      const year   = doc.first_publish_year||'';
+      const cu     = coverUrl(cid);
+      const card   = document.createElement('div');
+      card.className='res-card';
+      card.innerHTML=`
+        ${cu?`<img src="${esc(cu)}" alt="" loading="lazy"/>`:`<div class="res-no-cover" style="background:linear-gradient(135deg,#795548,#5d4037)">📖</div>`}
+        <div class="res-info">
+          <h4>${esc(title)}</h4>
+          <p>${esc(author)}${year?' · '+year:''}</p>
+          ${pages?`<p class="res-pages">${pages} pages</p>`:''}
+        </div>
+      `;
+      card.addEventListener('click',()=>selectBook({title,author,coverUrl:cu,pages},card));
+      results.appendChild(card);
+    });
+  } catch(e){
+    loading.style.display='none';
+    results.innerHTML='<p style="text-align:center;padding:18px;color:#d32f2f;font-size:.86rem">Search failed. Check your connection.</p>';
+  }
+}
+eid('do-search').addEventListener('click',doSearch);
+searchInp.addEventListener('keydown',e=>{ if(e.key==='Enter') doSearch(); });
+
+function selectBook(book,cardEl){
+  selectedBook=book;
+  results.querySelectorAll('.res-card').forEach(c=>c.classList.remove('sel'));
+  cardEl.classList.add('sel');
+  eid('sel-preview').innerHTML=`
+    ${book.coverUrl?`<img src="${esc(book.coverUrl)}" alt=""/>`:`<div class="sel-no-cover" style="background:linear-gradient(135deg,#795548,#5d4037)">📖</div>`}
+    <div class="sel-info">
+      <h5>${esc(book.title)}</h5>
+      <p>${esc(book.author)}${book.pages?' · '+book.pages+'p':''}</p>
+    </div>
+  `;
+  if(book.pages) eid('pages-input').value=book.pages;
+  logForm.style.display='block';
+  logForm.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+// Status toggle
+[eid('s-read'),eid('s-wish')].forEach(el=>{
+  el.addEventListener('click',()=>{
+    selectedStatus=el.dataset.s;
+    [eid('s-read'),eid('s-wish')].forEach(x=>x.classList.remove('active'));
+    el.classList.add('active');
+  });
+});
+
+// Add book
+eid('add-book-btn').addEventListener('click',()=>{
+  if(!selectedBook){ showToast('Please select a book first.'); return; }
+  if(!eid('trope-sel').value){ showToast('Please select a trope!'); eid('trope-sel').focus(); return; }
+  const pages=parseInt(eid('pages-input').value)||selectedBook.pages||0;
+  const day=new Date().getDay();
+  const onWeekend=day===0||day===6;
+  if(onWeekend) STATE.addedOnWeekend=true;
+
+  const newBook={
+    id:genId(),
+    title:selectedBook.title,
+    author:selectedBook.author,
+    coverUrl:selectedBook.coverUrl||null,
+    pages,
+    trope:eid('trope-sel').value,
+    status:selectedStatus,
+    dateAdded:new Date().toISOString(),
+  };
+  STATE.books.push(newBook);
+  STATE.sessionAdded++;
+  save();
+
+  // Shelf wiggle micro-interaction
+  const bc=eid('bookshelf-container');
+  bc.classList.remove('shelf-wiggle');
+  void bc.offsetWidth;
+  bc.classList.add('shelf-wiggle');
+
+  renderAll(selectedStatus==='read'?newBook.id:null);
+  closeSearch();
+  showToast(selectedStatus==='read'?`"${newBook.title}" shelved! 📚`:`"${newBook.title}" wishlisted! 💫`);
+});
+
+/* ── WISHLIST PANEL ─────────────────────────────────────────── */
+const wlPanel=eid('wishlist-panel');
+eid('toggle-wishlist-btn').addEventListener('click',()=>{
+  const open=wlPanel.classList.toggle('open');
+  wlPanel.setAttribute('aria-hidden',!open);
+  eid('toggle-wishlist-btn').classList.toggle('active',open);
+});
+eid('close-wishlist').addEventListener('click',()=>{
+  wlPanel.classList.remove('open');
+  wlPanel.setAttribute('aria-hidden','true');
+  eid('toggle-wishlist-btn').classList.remove('active');
+});
+
+function moveToRead(id){
+  const b=STATE.books.find(x=>x.id===id);
+  if(!b) return;
+  b.status='read';
+  save();renderAll(id);
+  showToast(`"${b.title}" moved to shelf! 📚`);
+}
+function removeBook(id){
+  const b=STATE.books.find(x=>x.id===id);
+  if(!b) return;
+  STATE.books=STATE.books.filter(x=>x.id!==id);
+  if(STATE.featuredBookId===id) STATE.featuredBookId=null;
+  save();renderAll();
+  if(detailBookId===id) closeDetail();
+  showToast(`"${b.title}" removed.`);
+}
+
+/* ── DETAIL MODAL ───────────────────────────────────────────── */
+const detailOv=eid('detail-overlay');
+function openDetail(id){
+  const book=STATE.books.find(b=>b.id===id);
+  if(!book) return;
+  detailBookId=id;
+  const [c1,c2]=spineColors(book.trope);
+  const banner=eid('dm-banner');
+  banner.innerHTML=book.coverUrl
+    ?`<img class="blur-bg" src="${esc(book.coverUrl)}" alt=""/><img class="thumb" src="${esc(book.coverUrl)}" alt="Cover of ${esc(book.title)}"/>`
+    :`<div class="no-cover-dm" style="background:linear-gradient(135deg,${c1},${c2})">📚</div>`;
+  eid('dm-title').textContent =book.title;
+  eid('dm-author').textContent=book.author||'Unknown Author';
+  eid('dm-tags').innerHTML=`<span class="dm-tag trope">${esc(book.trope)}</span><span class="dm-tag status-${book.status}">${book.status==='read'?'✅ Read':'💫 Wishlist'}</span>`;
+  const dateStr=new Date(book.dateAdded).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  eid('dm-stats').innerHTML=`<div class="dm-stat"><span>${book.pages||'?'}</span><small>Pages</small></div><div class="dm-stat"><span>${dateStr}</span><small>Added</small></div>`;
+  eid('dm-move').textContent=book.status==='read'?'💫 To Wishlist':'✅ Mark Read';
+  eid('dm-pin').textContent =STATE.featuredBookId===id&&book.status==='read'?'📌 Unfeature':'📌 Feature';
+  detailOv.classList.add('open');
+  detailOv.setAttribute('aria-hidden','false');
+}
+function closeDetail(){
+  detailOv.classList.remove('open');
+  detailOv.setAttribute('aria-hidden','true');
+  detailBookId=null;
+}
+eid('dm-cls').addEventListener('click',closeDetail);
+detailOv.addEventListener('click',e=>{ if(e.target===detailOv) closeDetail(); });
+eid('dm-del').addEventListener('click',()=>{ if(detailBookId) removeBook(detailBookId); });
+eid('dm-move').addEventListener('click',()=>{
+  const b=STATE.books.find(x=>x.id===detailBookId);
+  if(!b) return;
+  b.status=b.status==='read'?'wishlist':'read';
+  save();renderAll(b.status==='read'?b.id:null);closeDetail();
+  showToast(b.status==='read'?`"${b.title}" shelved! 📚`:`"${b.title}" wishlisted! 💫`);
+});
+eid('dm-pin').addEventListener('click',()=>{
+  const b=STATE.books.find(x=>x.id===detailBookId);
+  if(!b||b.status!=='read') return;
+  STATE.featuredBookId=STATE.featuredBookId===detailBookId?null:detailBookId;
+  save();renderFeatured();closeDetail();
+  showToast(STATE.featuredBookId?`"${b.title}" set as featured! 🌟`:'Feature removed.');
+});
+
+/* ── AMBIENT SOUND ──────────────────────────────────────────── */
+let audioCtx=null;
+let ambientNodes=[];
+let activeAmbient=null;
+
+function getAudioCtx(){
+  if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function stopAmbient(){
+  ambientNodes.forEach(n=>{ try{n.stop();}catch(e){} });
+  ambientNodes=[];
+  document.querySelectorAll('.ambient-btn').forEach(b=>b.classList.remove('active'));
+  eid('ambient-fab').textContent='🎵';
+  activeAmbient=null;
+}
+
+function playAmbient(mode){
+  stopAmbient();
+  if(mode==='off') return;
+  const ctx=getAudioCtx();
+  activeAmbient=mode;
+  document.querySelector(`.ambient-btn[data-mode="${mode}"]`)?.classList.add('active');
+
+  // Helper: create filtered noise
+  function makeNoise(type='brown',vol=0.4){
+    const bufferSize=ctx.sampleRate*4;
+    const buffer=ctx.createBuffer(1,bufferSize,ctx.sampleRate);
+    const data=buffer.getChannelData(0);
+    let lastOut=0;
+    for(let i=0;i<bufferSize;i++){
+      const white=(Math.random()*2-1);
+      if(type==='brown'){
+        lastOut=(lastOut+0.02*white)/1.02;
+        data[i]=lastOut*3.5;
+      } else {
+        data[i]=white;
+      }
+    }
+    const source=ctx.createBufferSource();
+    source.buffer=buffer;source.loop=true;
+    const gain=ctx.createGain();gain.gain.value=vol;
+    const filter=ctx.createBiquadFilter();
+    source.connect(filter);filter.connect(gain);gain.connect(ctx.destination);
+    source.start();
+    ambientNodes.push(source);
+    return {source,filter,gain};
+  }
+
+  if(mode==='coffee'){
+    // Soft chatter + clinking simulation
+    const {filter,gain}=makeNoise('brown',0.08);
+    filter.type='bandpass';filter.frequency.value=800;filter.Q.value=0.5;
+    // Add hi-freq layer for room ambiance
+    const {filter:f2,gain:g2}=makeNoise('white',0.025);
+    f2.type='highpass';f2.frequency.value=3000;
+    // Occasional "clink" via oscillator
+    function clink(){
+      const o=ctx.createOscillator();
+      const g=ctx.createGain();
+      o.frequency.value=2200+Math.random()*800;
+      o.connect(g);g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.06,ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.4);
+      o.start();o.stop(ctx.currentTime+0.4);
+      setTimeout(clink,3000+Math.random()*5000);
+    }
+    setTimeout(clink,1000+Math.random()*2000);
+    eid('ambient-fab').textContent='☕';
+  }
+  else if(mode==='rain'){
+    // Rain = filtered white noise
+    const {filter,gain}=makeNoise('white',0.12);
+    filter.type='bandpass';filter.frequency.value=1200;filter.Q.value=0.8;
+    const {filter:f2}=makeNoise('white',0.06);
+    f2.type='highpass';f2.frequency.value=4000;
+    eid('ambient-fab').textContent='🌧️';
+  }
+  else if(mode==='fire'){
+    // Fire = low-freq brown noise with LFO wobble
+    const {source,filter,gain}=makeNoise('brown',0.15);
+    filter.type='lowpass';filter.frequency.value=400;
+    // LFO for flickering effect
+    const lfo=ctx.createOscillator();
+    const lfoGain=ctx.createGain();
+    lfo.frequency.value=0.8+Math.random()*0.4;
+    lfoGain.gain.value=0.04;
+    lfo.connect(lfoGain);lfoGain.connect(gain.gain);
+    lfo.start();ambientNodes.push(lfo);
+    // Crackle
+    const {filter:f2}=makeNoise('white',0.02);
+    f2.type='highpass';f2.frequency.value=6000;
+    eid('ambient-fab').textContent='🔥';
+  }
+  else if(mode==='night'){
+    // Very soft hum + light crickets
+    const {filter,gain}=makeNoise('brown',0.04);
+    filter.type='lowpass';filter.frequency.value=200;
+    // Cricket-like oscillation
+    function cricket(){
+      const o=ctx.createOscillator();
+      const g=ctx.createGain();
+      o.frequency.value=4000+Math.random()*1000;
+      o.connect(g);g.connect(ctx.destination);
+      g.gain.setValueAtTime(0,ctx.currentTime);
+      for(let i=0;i<6;i++){
+        g.gain.setValueAtTime(0.015,ctx.currentTime+i*0.06);
+        g.gain.setValueAtTime(0,ctx.currentTime+i*0.06+0.04);
+      }
+      o.start();o.stop(ctx.currentTime+0.5);
+      setTimeout(cricket,2000+Math.random()*4000);
+    }
+    setTimeout(cricket,500);
+    eid('ambient-fab').textContent='🌙';
+  }
+}
+
+const ambFab  =eid('ambient-fab');
+const ambPanel=eid('ambient-panel');
+ambFab.addEventListener('click',()=>ambPanel.classList.toggle('open'));
+ambPanel.querySelectorAll('.ambient-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    playAmbient(btn.dataset.mode);
+    ambPanel.classList.remove('open');
+  });
+});
+document.addEventListener('click',e=>{
+  if(!ambFab.contains(e.target)&&!ambPanel.contains(e.target)) ambPanel.classList.remove('open');
+});
+
+/* ── DUST PARTICLES ─────────────────────────────────────────── */
+function initParticles(){
+  const c=eid('particles');
+  c.style.cssText='position:absolute;inset:0;pointer-events:none;';
+  for(let i=0;i<18;i++){
+    const p=document.createElement('div');
+    p.className='dust';
+    const s=Math.random()*4+2;
+    p.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;top:${Math.random()*100}%;animation-duration:${9+Math.random()*13}s;animation-delay:${Math.random()*9}s;opacity:${Math.random()*.5}`;
+    c.appendChild(p);
+  }
+}
+
+/* ── 3D TILT CARDS ──────────────────────────────────────────── */
+document.querySelectorAll('.tilt-card').forEach(card=>{
+  card.addEventListener('mousemove',e=>{
+    const r=card.getBoundingClientRect();
+    const x=((e.clientX-r.left)/r.width -.5)*12;
+    const y=((e.clientY-r.top) /r.height-.5)*-12;
+    card.style.transform=`perspective(600px) rotateX(${y}deg) rotateY(${x}deg) translateY(-4px)`;
+  });
+  card.addEventListener('mouseleave',()=>{card.style.transform='';});
+});
+
+/* ── KEYBOARD ESC ───────────────────────────────────────────── */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(detailOv.classList.contains('open'))    closeDetail();
+    else if(modalOv.classList.contains('open')) closeSearch();
+    else if(wlPanel.classList.contains('open')){
+      wlPanel.classList.remove('open');
+      wlPanel.setAttribute('aria-hidden','true');
+      eid('toggle-wishlist-btn').classList.remove('active');
+    }
+  }
+});
+
+/* ── SEED DEMO DATA ─────────────────────────────────────────── */
+function seedDemo(){
+  if(STATE.books.length>0) return;
+  const demo=[
+    {id:genId(),title:'The Name of the Wind',author:'Patrick Rothfuss',coverUrl:'https://covers.openlibrary.org/b/id/9257241-M.jpg',pages:662,trope:'Fantasy Adventure',status:'read',dateAdded:new Date(Date.now()-864e5*20).toISOString()},
+    {id:genId(),title:'Pride and Prejudice',author:'Jane Austen',coverUrl:'https://covers.openlibrary.org/b/id/8739161-M.jpg',pages:432,trope:'Enemies-to-Lovers',status:'read',dateAdded:new Date(Date.now()-864e5*14).toISOString()},
+    {id:genId(),title:'The Secret History',author:'Donna Tartt',coverUrl:'https://covers.openlibrary.org/b/id/8227008-M.jpg',pages:524,trope:'Dark Academia',status:'read',dateAdded:new Date(Date.now()-864e5*7).toISOString()},
+    {id:genId(),title:'Fourth Wing',author:'Rebecca Yarros',coverUrl:'https://covers.openlibrary.org/b/id/13784377-M.jpg',pages:517,trope:'Enemies-to-Lovers',status:'wishlist',dateAdded:new Date().toISOString()},
+    {id:genId(),title:'Babel',author:'R.F. Kuang',coverUrl:'https://covers.openlibrary.org/b/id/12982082-M.jpg',pages:546,trope:'Dark Academia',status:'wishlist',dateAdded:new Date().toISOString()},
+  ];
+  STATE.books=demo;
+  save();
+}
+
+/* ── INIT ───────────────────────────────────────────────────── */
+function init(){
+  load();
+  seedDemo();
+  initParticles();
+  renderAchievementsBar();
+  renderAll();
+  // Animate rings on load with slight delay
+  setTimeout(()=>updateStats(), 300);
+}
+
+init();
+</script>
+</body>
+</html>
